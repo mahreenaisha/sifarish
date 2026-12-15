@@ -12,8 +12,10 @@ import {
   Users,
 } from "lucide-react";
 import { useSifarishStore } from "@/lib/store";
+import { useHydrated } from "@/lib/useHydrated";
 
 function SettingsContent() {
+  const hydrated = useHydrated();
   const searchParams = useSearchParams();
   const authError = searchParams.get("authError");
 
@@ -24,6 +26,9 @@ function SettingsContent() {
     setIncognito,
     resetDemo,
   } = useSifarishStore();
+
+  const activePrivacy = hydrated ? privacy : "friends";
+  const activeIncognito = hydrated ? incognito : false;
 
   const [connected, setConnected] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -83,9 +88,9 @@ function SettingsContent() {
         <section className="rounded-2xl border border-line bg-white p-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-start gap-3">
-              <span
+                <span
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                  incognito ? "bg-ink text-white" : "bg-surface text-ink"
+                  activeIncognito ? "bg-ink text-white" : "bg-surface text-ink"
                 }`}
               >
                 <EyeOff className="h-5 w-5" />
@@ -101,22 +106,22 @@ function SettingsContent() {
             <button
               type="button"
               role="switch"
-              aria-checked={incognito}
+              aria-checked={activeIncognito}
               aria-label="Toggle Incognito mode"
-              onClick={() => setIncognito(!incognito)}
+              onClick={() => setIncognito(!activeIncognito)}
               className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
-                incognito ? "bg-ink" : "bg-[#d6d0ca]"
+                activeIncognito ? "bg-ink" : "bg-[#d6d0ca]"
               }`}
             >
               <span
                 className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-                  incognito ? "translate-x-6" : "translate-x-1"
+                  activeIncognito ? "translate-x-6" : "translate-x-1"
                 }`}
               />
             </button>
           </div>
 
-          {incognito && (
+          {activeIncognito && (
             <div className="mt-3 rounded-xl bg-ink px-3 py-2 text-xs font-semibold text-white">
               Incognito active — friends cannot see any of your ratings or visits.
             </div>
@@ -135,7 +140,7 @@ function SettingsContent() {
               type="button"
               onClick={() => setPrivacy("friends")}
               className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors ${
-                privacy === "friends"
+                activePrivacy === "friends"
                   ? "border-swiggy bg-swiggy-soft/50"
                   : "border-line bg-white"
               }`}
@@ -147,7 +152,7 @@ function SettingsContent() {
                   VIT friends see your shared star ratings
                 </p>
               </div>
-              {privacy === "friends" && (
+              {activePrivacy === "friends" && (
                 <CheckCircle2 className="h-4 w-4 text-swiggy" />
               )}
             </button>
@@ -156,7 +161,7 @@ function SettingsContent() {
               type="button"
               onClick={() => setPrivacy("private")}
               className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors ${
-                privacy === "private"
+                activePrivacy === "private"
                   ? "border-swiggy bg-swiggy-soft/50"
                   : "border-line bg-white"
               }`}
@@ -168,7 +173,7 @@ function SettingsContent() {
                   Only you see your visits
                 </p>
               </div>
-              {privacy === "private" && (
+              {activePrivacy === "private" && (
                 <CheckCircle2 className="h-4 w-4 text-swiggy" />
               )}
             </button>

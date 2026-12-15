@@ -13,7 +13,7 @@ export function OrderSheet({ restaurant, onClose }: OrderSheetProps) {
   return (
     <AnimatePresence>
       {restaurant && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">
+        <div className="fixed inset-0 z-50 flex items-end justify-center md:absolute">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

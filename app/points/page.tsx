@@ -13,13 +13,16 @@ import {
   getPointsBalance,
 } from "@/lib/points";
 import { useSifarishStore } from "@/lib/store";
+import { useHydrated } from "@/lib/useHydrated";
 
 function PointsContent() {
+  const hydrated = useHydrated();
   const { pointsLedger } = useSifarishStore();
   const demoHref = useDemoHref();
 
-  const balance = getPointsBalance(pointsLedger);
-  const weekRatings = countEarnedRatingsInWeek(pointsLedger);
+  const activeLedger = hydrated ? pointsLedger : [];
+  const balance = getPointsBalance(activeLedger);
+  const weekRatings = countEarnedRatingsInWeek(activeLedger);
   const progressPct = Math.min(100, (weekRatings / WEEKLY_RATING_CAP) * 100);
   const readyToRedeem = canRedeemPoints(balance);
 
@@ -95,7 +98,7 @@ function PointsContent() {
         <section className="rounded-2xl border border-line bg-white p-4">
           <h2 className="text-sm font-extrabold text-ink">Points activity</h2>
           <div className="mt-3 divide-y divide-line">
-            {pointsLedger.map((entry) => (
+            {activeLedger.map((entry) => (
               <div
                 key={entry.id}
                 className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"

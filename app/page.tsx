@@ -19,9 +19,11 @@ import { RESTAURANTS, getUserById } from "@/lib/data";
 import { buildCollegeFeed, buildFriendsFeed } from "@/lib/feed";
 import { useDemoHref } from "@/lib/nav";
 import { useSifarishStore } from "@/lib/store";
+import { useHydrated } from "@/lib/useHydrated";
 import type { Restaurant } from "@/lib/types";
 
 function HomeContent() {
+  const hydrated = useHydrated();
   const {
     sifarishOn,
     onboardingStep,
@@ -46,9 +48,13 @@ function HomeContent() {
   const [inviteCopied, setInviteCopied] = useState(false);
   const demoHref = useDemoHref();
 
-  const viewerId = viewAsUserId ?? currentUserId;
+  const activeSifarishOn = hydrated ? sifarishOn : false;
+  const activeIncognito = hydrated ? incognito : false;
+  const activeOnboardingStep = hydrated ? onboardingStep : "idle";
+  const activeBookings = hydrated ? bookings : [];
+  const viewerId = hydrated ? (viewAsUserId ?? currentUserId) : "me";
   const viewerUser = getUserById(viewerId);
-  const isViewingAsOther = Boolean(viewAsUserId && viewAsUserId !== currentUserId);
+  const isViewingAsOther = hydrated && Boolean(viewAsUserId && viewAsUserId !== currentUserId);
 
   const friendsFeed = useMemo(
     () =>
@@ -77,7 +83,7 @@ function HomeContent() {
     return collegeFeed.map((item) => ({ kind: "college", item }));
   }, [isCollegeFallback, friendsFeed, collegeFeed]);
 
-  const latestBooking = bookings[0];
+  const latestBooking = activeBookings[0];
 
   const handleInvite = () => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -106,7 +112,7 @@ function HomeContent() {
           </div>
 
           <div className="flex items-center gap-2">
-            {incognito && !isViewingAsOther && (
+            {activeIncognito && !isViewingAsOther && (
               <Link
                 href={demoHref("/settings")}
                 className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[11px] font-bold text-white"
@@ -123,7 +129,7 @@ function HomeContent() {
           <div className="flex items-center gap-2.5">
             <span
               className={`flex h-8 w-8 items-center justify-center rounded-xl transition-colors ${
-                sifarishOn ? "bg-swiggy text-white" : "bg-white text-muted border border-line"
+                activeSifarishOn ? "bg-swiggy text-white" : "bg-white text-muted border border-line"
               }`}
             >
               <Sparkles className="h-4 w-4" />
@@ -132,11 +138,11 @@ function HomeContent() {
               <div className="flex items-center gap-1.5">
                 <span className="text-sm font-extrabold text-ink">Sifarish</span>
                 <span className="text-[11px] font-semibold text-muted">
-                  {sifarishOn ? "Friends' Eats on" : "Off"}
+                  {activeSifarishOn ? "Friends' Eats on" : "Off"}
                 </span>
               </div>
               <p className="text-[11px] text-muted">
-                {sifarishOn
+                {activeSifarishOn
                   ? "Restaurants your campus friends visited"
                   : "Turn on to see where friends ate"}
               </p>
@@ -146,16 +152,16 @@ function HomeContent() {
           <button
             type="button"
             role="switch"
-            aria-checked={sifarishOn}
+            aria-checked={activeSifarishOn}
             aria-label="Toggle Sifarish mode"
-            onClick={() => setSifarishOn(!sifarishOn)}
+            onClick={() => setSifarishOn(!activeSifarishOn)}
             className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
-              sifarishOn ? "bg-swiggy" : "bg-[#d6d0ca]"
+              activeSifarishOn ? "bg-swiggy" : "bg-[#d6d0ca]"
             }`}
           >
             <span
               className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-                sifarishOn ? "translate-x-6" : "translate-x-1"
+                activeSifarishOn ? "translate-x-6" : "translate-x-1"
               }`}
             />
           </button>
@@ -193,7 +199,7 @@ function HomeContent() {
         )}
 
         {/* Sifarish Feed Section */}
-        {sifarishOn && (
+        {activeSifarishOn && (
           <section aria-label="Friends' Eats feed" className="space-y-3">
             {!isCollegeFallback ? (
               <>
@@ -282,7 +288,7 @@ function HomeContent() {
         <section className="space-y-3">
           <div className="flex items-baseline justify-between">
             <h2 className="text-base font-extrabold text-ink">
-              {sifarishOn ? "All Dineout around VIT" : "Popular Dineout near VIT Vellore"}
+              {activeSifarishOn ? "All Dineout around VIT" : "Popular Dineout near VIT Vellore"}
             </h2>
             <span className="text-xs font-medium text-muted">
               {RESTAURANTS.length} places
@@ -304,7 +310,7 @@ function HomeContent() {
 
       {/* First-time Privacy Sheet */}
       <PrivacySheet
-        open={onboardingStep === "privacy"}
+        open={activeOnboardingStep === "privacy"}
         initialChoice={privacy}
         onContinue={(choice) => chooseInitialPrivacy(choice)}
         onCancel={() => {
@@ -314,7 +320,7 @@ function HomeContent() {
       />
 
       {/* First-time Swipe Deck & Shortlist */}
-      {(onboardingStep === "deck" || onboardingStep === "shortlist") && (
+      {(activeOnboardingStep === "deck" || activeOnboardingStep === "shortlist") && (
         <SwipeDeck
           cards={deckCards}
           shortlistIds={shortlist}
@@ -322,7 +328,7 @@ function HomeContent() {
           onSwipeLeft={swipeLeft}
           onCompleteDeck={finishDeck}
           onDismissShortlist={dismissShortlist}
-          mode={onboardingStep}
+          mode={activeOnboardingStep}
           onOrderClick={setOrderTarget}
         />
       )}
