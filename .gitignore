@@ -1,0 +1,6 @@
+node_modules
+.next
+.env*
+.mcp-client.json
+*.tsbuildinfo
+next-env.d.ts
