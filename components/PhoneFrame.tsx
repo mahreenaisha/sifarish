@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { BottomNav } from "./BottomNav";
+import { DemoPanel } from "./DemoPanel";
 
 export function PhoneFrame({ children }: { children: ReactNode }) {
   return (
@@ -8,6 +9,9 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
         <div className="flex-1 overflow-y-auto no-scrollbar">
           {children}
         </div>
+        <Suspense fallback={null}>
+          <DemoPanel />
+        </Suspense>
         <Suspense fallback={<div className="h-16 border-t border-line bg-white" />}>
           <BottomNav />
         </Suspense>
