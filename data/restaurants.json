@@ -1,0 +1,335 @@
+[
+  {
+    "id": "rest-1",
+    "name": "Darling Bakery & Kitchen",
+    "cuisine": ["Bakery", "Continental", "Cafe"],
+    "locality": "Katpadi",
+    "area": "VIT Main Road",
+    "address": "14, Katpadi Main Rd, opposite VIT Gate 2, Vellore",
+    "distanceKm": 0.6,
+    "imageUrl": "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=80",
+    "costForTwo": "₹550 for two",
+    "avgRating": 4.4,
+    "timings": "8:30 AM – 11:00 PM",
+    "amenities": ["Air Conditioned", "Free Wi-Fi", "Group Seating"],
+    "deals": [
+      {
+        "id": "deal-1a",
+        "title": "Flat 15% off on total bill",
+        "description": "Free table reservation with Walk-in Diner offer",
+        "discountPercentage": 15,
+        "coverCharge": 0,
+        "slotGroupName": "Dinner",
+        "offerCategory": "walkin"
+      },
+      {
+        "id": "deal-1b",
+        "title": "Prebook: 25% off + Priority table",
+        "description": "₹100 cover charge adjusted against final bill",
+        "discountPercentage": 25,
+        "coverCharge": 100,
+        "slotGroupName": "Dinner",
+        "offerCategory": "prebooking"
+      }
+    ],
+    "supportsDelivery": true,
+    "source": "fixture"
+  },
+  {
+    "id": "rest-2",
+    "name": "Zaitoon Katpadi",
+    "cuisine": ["Arabian", "Biryani", "North Indian"],
+    "locality": "Katpadi",
+    "area": "Chittoor Bus Stand",
+    "address": "42, Chittoor High Rd, Katpadi, Vellore",
+    "distanceKm": 1.1,
+    "imageUrl": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=900&q=80",
+    "costForTwo": "₹850 for two",
+    "avgRating": 4.5,
+    "timings": "11:30 AM – 11:30 PM",
+    "amenities": ["Group Tables", "Outdoor Patio", "Valet Parking"],
+    "deals": [
+      {
+        "id": "deal-2a",
+        "title": "Free Table Booking · 10% off",
+        "description": "No cover charge · Instant confirmation",
+        "discountPercentage": 10,
+        "coverCharge": 0,
+        "slotGroupName": "Lunch",
+        "offerCategory": "walkin"
+      }
+    ],
+    "supportsDelivery": true,
+    "source": "fixture"
+  },
+  {
+    "id": "rest-3",
+    "name": "Hundred's Heritage",
+    "cuisine": ["South Indian", "North Indian", "Chinese"],
+    "locality": "Gandhi Nagar",
+    "area": "Katpadi",
+    "address": "14th East Cross Rd, Gandhi Nagar, Vellore",
+    "distanceKm": 2.4,
+    "imageUrl": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80",
+    "costForTwo": "₹1,100 for two",
+    "avgRating": 4.6,
+    "timings": "12:00 PM – 11:00 PM",
+    "amenities": ["Outdoor Seating", "Family & Friends", "Parking"],
+    "deals": [
+      {
+        "id": "deal-3a",
+        "title": "Flat 20% off Dineout Pay",
+        "description": "Free table booking · Pay via Swiggy Dineout",
+        "discountPercentage": 20,
+        "coverCharge": 0,
+        "slotGroupName": "Dinner",
+        "offerCategory": "walkin"
+      }
+    ],
+    "supportsDelivery": false,
+    "source": "fixture"
+  },
+  {
+    "id": "rest-4",
+    "name": "Vellore Kitchen",
+    "cuisine": ["North Indian", "Tandoor", "Mughlai"],
+    "locality": "Thiruvalam Road",
+    "area": "Opposite VIT Main Gate",
+    "address": "108, Thiruvalam Rd, near VIT Main Gate, Vellore",
+    "distanceKm": 0.4,
+    "imageUrl": "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=900&q=80",
+    "costForTwo": "₹700 for two",
+    "avgRating": 4.3,
+    "timings": "11:00 AM – 11:30 PM",
+    "amenities": ["Late Night", "Air Conditioned", "Quick Service"],
+    "deals": [
+      {
+        "id": "deal-4a",
+        "title": "Free Reservation · 15% off",
+        "description": "Zero booking fee on all slots",
+        "discountPercentage": 15,
+        "coverCharge": 0,
+        "slotGroupName": "Dinner",
+        "offerCategory": "walkin"
+      }
+    ],
+    "supportsDelivery": true,
+    "source": "fixture"
+  },
+  {
+    "id": "rest-5",
+    "name": "Cafe Coffee Yard",
+    "cuisine": ["Cafe", "Pasta", "Desserts"],
+    "locality": "Katpadi",
+    "area": "VIT Allmart Lane",
+    "address": "7, Allmart Lane, Vaibhav Nagar, Vellore",
+    "distanceKm": 0.8,
+    "imageUrl": "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=900&q=80",
+    "costForTwo": "₹500 for two",
+    "avgRating": 4.2,
+    "timings": "9:00 AM – 10:30 PM",
+    "amenities": ["Free Wi-Fi", "Power Outlets", "Board Games"],
+    "deals": [
+      {
+        "id": "deal-5a",
+        "title": "Free Table · Complimentary Fries",
+        "description": "Free booking for 2+ guests",
+        "discountPercentage": 10,
+        "coverCharge": 0,
+        "slotGroupName": "Lunch",
+        "offerCategory": "walkin"
+      }
+    ],
+    "supportsDelivery": true,
+    "source": "fixture"
+  },
+  {
+    "id": "rest-6",
+    "name": "Limra Garden Bistro",
+    "cuisine": ["Grill", "Continental", "Shawarma"],
+    "locality": "Katpadi",
+    "area": "Silk Mill Junction",
+    "address": "22, Silk Mill Rd, Katpadi, Vellore",
+    "distanceKm": 1.7,
+    "imageUrl": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=80",
+    "costForTwo": "₹750 for two",
+    "avgRating": 4.4,
+    "timings": "12:30 PM – 11:30 PM",
+    "amenities": ["Rooftop", "Live Grill", "Group Tables"],
+    "deals": [
+      {
+        "id": "deal-6a",
+        "title": "Flat 15% off Rooftop Dining",
+        "description": "Free reservation for dinner & lunch",
+        "discountPercentage": 15,
+        "coverCharge": 0,
+        "slotGroupName": "Dinner",
+        "offerCategory": "walkin"
+      }
+    ],
+    "supportsDelivery": false,
+    "source": "fixture"
+  },
+  {
+    "id": "rest-7",
+    "name": "Kebab Nation Katpadi",
+    "cuisine": ["BBQ", "Kebabs", "North Indian"],
+    "locality": "Gandhi Nagar",
+    "area": "Auxilium College Road",
+    "address": "19, Auxilium Rd, Gandhi Nagar, Vellore",
+    "distanceKm": 2.1,
+    "imageUrl": "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=900&q=80",
+    "costForTwo": "₹1,200 for two",
+    "avgRating": 4.3,
+    "timings": "12:00 PM – 10:45 PM",
+    "amenities": ["Live Grill", "Birthday Friendly", "Parking"],
+    "deals": [
+      {
+        "id": "deal-7a",
+        "title": "Free Table · 10% off Buffet",
+        "description": "Free slot reservation",
+        "discountPercentage": 10,
+        "coverCharge": 0,
+        "slotGroupName": "Dinner",
+        "offerCategory": "walkin"
+      }
+    ],
+    "supportsDelivery": false,
+    "source": "fixture"
+  },
+  {
+    "id": "rest-8",
+    "name": "Wok & Roll Katpadi",
+    "cuisine": ["Pan-Asian", "Momos", "Ramen"],
+    "locality": "Katpadi",
+    "area": "VIT Gate 3",
+    "address": "3, University Rd, near Gate 3, Vellore",
+    "distanceKm": 0.5,
+    "imageUrl": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=80",
+    "costForTwo": "₹600 for two",
+    "avgRating": 4.1,
+    "timings": "11:30 AM – 11:00 PM",
+    "amenities": ["Quick Bites", "Air Conditioned"],
+    "deals": [
+      {
+        "id": "deal-8a",
+        "title": "Free Reservation · 15% off",
+        "description": "Instant confirmation",
+        "discountPercentage": 15,
+        "coverCharge": 0,
+        "slotGroupName": "Dinner",
+        "offerCategory": "walkin"
+      }
+    ],
+    "supportsDelivery": true,
+    "source": "fixture"
+  },
+  {
+    "id": "rest-9",
+    "name": "Amritsari Haveli",
+    "cuisine": ["Punjabi", "Thali", "Lassi"],
+    "locality": "Katpadi",
+    "area": "Brammapuram",
+    "address": "88, Brammapuram Main Rd, Vellore",
+    "distanceKm": 1.3,
+    "imageUrl": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=900&q=80",
+    "costForTwo": "₹650 for two",
+    "avgRating": 4.2,
+    "timings": "11:00 AM – 10:30 PM",
+    "amenities": ["Group Seating", "Air Conditioned"],
+    "deals": [
+      {
+        "id": "deal-9a",
+        "title": "Free Table · 10% off Thalis",
+        "description": "No cover charge",
+        "discountPercentage": 10,
+        "coverCharge": 0,
+        "slotGroupName": "Lunch",
+        "offerCategory": "walkin"
+      }
+    ],
+    "supportsDelivery": true,
+    "source": "fixture"
+  },
+  {
+    "id": "rest-10",
+    "name": "Madras Filter House",
+    "cuisine": ["South Indian", "Tiffin", "Coffee"],
+    "locality": "Katpadi",
+    "area": "Gandhi Nagar East",
+    "address": "5, East Cross Rd, Gandhi Nagar, Vellore",
+    "distanceKm": 1.9,
+    "imageUrl": "https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=900&q=80",
+    "costForTwo": "₹350 for two",
+    "avgRating": 4.5,
+    "timings": "7:00 AM – 10:00 PM",
+    "amenities": ["Breakfast Spot", "Quick Service"],
+    "deals": [
+      {
+        "id": "deal-10a",
+        "title": "Free Morning Table",
+        "description": "No cover charge for breakfast & lunch",
+        "discountPercentage": 10,
+        "coverCharge": 0,
+        "slotGroupName": "Breakfast",
+        "offerCategory": "walkin"
+      }
+    ],
+    "supportsDelivery": true,
+    "source": "fixture"
+  },
+  {
+    "id": "rest-11",
+    "name": "Pizzeria 99",
+    "cuisine": ["Pizza", "Italian", "Shakes"],
+    "locality": "Katpadi",
+    "area": "VIT Gate 1A",
+    "address": "11, Tarapadavedu, Katpadi, Vellore",
+    "distanceKm": 0.9,
+    "imageUrl": "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=80",
+    "costForTwo": "₹650 for two",
+    "avgRating": 4.0,
+    "timings": "11:00 AM – 11:30 PM",
+    "amenities": ["Group Tables", "Late Night"],
+    "deals": [
+      {
+        "id": "deal-11a",
+        "title": "Free Reservation · 20% off",
+        "description": "Valid on dine-in orders above ₹500",
+        "discountPercentage": 20,
+        "coverCharge": 0,
+        "slotGroupName": "Dinner",
+        "offerCategory": "walkin"
+      }
+    ],
+    "supportsDelivery": true,
+    "source": "fixture"
+  },
+  {
+    "id": "rest-12",
+    "name": "Banyan Courtyard",
+    "cuisine": ["Coastal", "Chettinad", "Seafood"],
+    "locality": "Sathuvachari",
+    "area": "Collectorate Road",
+    "address": "64, Collectorate Rd, Sathuvachari, Vellore",
+    "distanceKm": 3.8,
+    "imageUrl": "https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=900&q=80",
+    "costForTwo": "₹1,050 for two",
+    "avgRating": 4.6,
+    "timings": "12:00 PM – 11:00 PM",
+    "amenities": ["Courtyard", "Live Music Weekends", "Parking"],
+    "deals": [
+      {
+        "id": "deal-12a",
+        "title": "Free Table · 15% off",
+        "description": "Instant confirmation",
+        "discountPercentage": 15,
+        "coverCharge": 0,
+        "slotGroupName": "Dinner",
+        "offerCategory": "walkin"
+      }
+    ],
+    "supportsDelivery": false,
+    "source": "fixture"
+  }
+]

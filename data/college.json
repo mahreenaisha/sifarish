@@ -1,0 +1,10 @@
+[
+  { "restaurantId": "rest-2", "studentsThisMonth": 87 },
+  { "restaurantId": "rest-1", "studentsThisMonth": 74 },
+  { "restaurantId": "rest-4", "studentsThisMonth": 63 },
+  { "restaurantId": "rest-5", "studentsThisMonth": 52 },
+  { "restaurantId": "rest-3", "studentsThisMonth": 41 },
+  { "restaurantId": "rest-8", "studentsThisMonth": 38 },
+  { "restaurantId": "rest-10", "studentsThisMonth": 33 },
+  { "restaurantId": "rest-11", "studentsThisMonth": 29 }
+]

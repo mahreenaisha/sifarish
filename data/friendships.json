@@ -1,0 +1,12 @@
+[
+  ["me", "riya"],
+  ["me", "arjun"],
+  ["me", "dev"],
+  ["me", "meera"],
+  ["me", "zain"],
+  ["me", "tara"],
+  ["riya", "arjun"],
+  ["riya", "meera"],
+  ["arjun", "dev"],
+  ["dev", "zain"]
+]

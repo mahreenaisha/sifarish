@@ -1,0 +1,74 @@
+[
+  {
+    "id": "me",
+    "name": "Aanya",
+    "initials": "AA",
+    "avatarColor": "#FC8019",
+    "college": "VIT Vellore",
+    "privacy": "friends",
+    "incognito": false
+  },
+  {
+    "id": "riya",
+    "name": "Riya",
+    "initials": "RI",
+    "avatarColor": "#E11D48",
+    "college": "VIT Vellore",
+    "privacy": "friends",
+    "incognito": false
+  },
+  {
+    "id": "arjun",
+    "name": "Arjun",
+    "initials": "AR",
+    "avatarColor": "#2563EB",
+    "college": "VIT Vellore",
+    "privacy": "friends",
+    "incognito": false
+  },
+  {
+    "id": "dev",
+    "name": "Dev",
+    "initials": "DE",
+    "avatarColor": "#059669",
+    "college": "VIT Vellore",
+    "privacy": "friends",
+    "incognito": false
+  },
+  {
+    "id": "meera",
+    "name": "Meera",
+    "initials": "ME",
+    "avatarColor": "#7C3AED",
+    "college": "VIT Vellore",
+    "privacy": "friends",
+    "incognito": false
+  },
+  {
+    "id": "zain",
+    "name": "Zain",
+    "initials": "ZA",
+    "avatarColor": "#0D9488",
+    "college": "VIT Vellore",
+    "privacy": "friends",
+    "incognito": false
+  },
+  {
+    "id": "tara",
+    "name": "Tara",
+    "initials": "TA",
+    "avatarColor": "#D97706",
+    "college": "VIT Vellore",
+    "privacy": "private",
+    "incognito": false
+  },
+  {
+    "id": "newbie",
+    "name": "Kabir",
+    "initials": "KA",
+    "avatarColor": "#475569",
+    "college": "VIT Vellore",
+    "privacy": "friends",
+    "incognito": false
+  }
+]
