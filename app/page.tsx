@@ -1,347 +1,272 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import {
-  CalendarCheck,
-  Check,
-  EyeOff,
-  GraduationCap,
-  MapPin,
-  Sparkles,
-  UserPlus,
-} from "lucide-react";
-import { OrderSheet } from "@/components/OrderSheet";
-import { PrivacySheet } from "@/components/PrivacySheet";
-import { RestaurantCard } from "@/components/RestaurantCard";
-import { SwipeDeck, type DeckCardEntry } from "@/components/SwipeDeck";
-import { RESTAURANTS, getUserById } from "@/lib/data";
-import { buildCollegeFeed, buildFriendsFeed } from "@/lib/feed";
-import { useDemoHref } from "@/lib/nav";
-import { useSifarishStore } from "@/lib/store";
-import { useHydrated } from "@/lib/useHydrated";
-import type { Restaurant } from "@/lib/types";
+import { useRouter } from "next/navigation";
+import { ChevronDown, ChevronsRight, Sparkles, User, X } from "lucide-react";
+import { BottomNavigation } from "@/components/swiggy/BottomNavigation";
+import { HomeAllView } from "@/components/swiggy/HomeAllView";
+import { HomeEatRightView } from "@/components/swiggy/HomeEatRightView";
+import { HomeOffersView } from "@/components/swiggy/HomeOffersView";
+import { SearchBar, VegToggle } from "@/components/swiggy/SearchBar";
+import { SubTabBar } from "@/components/swiggy/SubTabBar";
+import { VerticalSwitcher } from "@/components/swiggy/VerticalSwitcher";
+import { useSwiggyStore } from "@/lib/swiggy-store";
+import type { FoodSubTabId, VerticalTabId } from "@/data/swiggy/types";
 
-function HomeContent() {
-  const hydrated = useHydrated();
-  const {
-    sifarishOn,
-    onboardingStep,
-    privacy,
-    incognito,
-    currentUserId,
-    viewAsUserId,
-    shortlist,
-    hidden,
-    bookings,
-    myRatings,
-    setSifarishOn,
-    setOnboardingStep,
-    chooseInitialPrivacy,
-    swipeRight,
-    swipeLeft,
-    finishDeck,
-    dismissShortlist,
-  } = useSifarishStore();
-
-  const [orderTarget, setOrderTarget] = useState<Restaurant | null>(null);
-  const [inviteCopied, setInviteCopied] = useState(false);
-  const demoHref = useDemoHref();
-
-  const activeSifarishOn = hydrated ? sifarishOn : false;
-  const activeIncognito = hydrated ? incognito : false;
-  const activeOnboardingStep = hydrated ? onboardingStep : "idle";
-  const activeBookings = hydrated ? bookings : [];
-  const viewerId = hydrated ? (viewAsUserId ?? currentUserId) : "me";
-  const viewerUser = getUserById(viewerId);
-  const isViewingAsOther = hydrated && Boolean(viewAsUserId && viewAsUserId !== currentUserId);
-
-  const friendsFeed = useMemo(
-    () =>
-      buildFriendsFeed({
-        viewerId,
-        currentUserId,
-        currentUserPrivacy: privacy,
-        currentUserIncognito: incognito,
-        myRatings,
-        hiddenIds: isViewingAsOther ? [] : hidden,
-      }),
-    [viewerId, currentUserId, privacy, incognito, myRatings, hidden, isViewingAsOther]
-  );
-
-  const collegeFeed = useMemo(
-    () => buildCollegeFeed(isViewingAsOther ? [] : hidden),
-    [hidden, isViewingAsOther]
-  );
-
-  const isCollegeFallback = friendsFeed.length < 2;
-
-  const deckCards: DeckCardEntry[] = useMemo(() => {
-    if (!isCollegeFallback) {
-      return friendsFeed.map((item) => ({ kind: "friends", item }));
-    }
-    return collegeFeed.map((item) => ({ kind: "college", item }));
-  }, [isCollegeFallback, friendsFeed, collegeFeed]);
-
-  const latestBooking = activeBookings[0];
-
-  const handleInvite = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText("Join my Sifarish circle on Swiggy Student Rewards!").catch(() => {});
-    }
-    setInviteCopied(true);
-    setTimeout(() => setInviteCopied(false), 2200);
-  };
-
-  return (
-    <main className="min-h-full bg-surface pb-6">
-      {/* Swiggy-style Header */}
-      <header className="sticky top-0 z-20 border-b border-line bg-white px-4 pt-4 pb-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <MapPin className="h-4 w-4 shrink-0 text-swiggy" />
-              <span className="truncate text-base font-extrabold text-ink">VIT Vellore</span>
-              <span className="rounded-full bg-swiggy-soft px-2 py-0.5 text-[10px] font-bold text-swiggy">
-                Student
-              </span>
-            </div>
-            <p className="pl-5.5 text-xs text-muted">
-              Katpadi · {viewerUser?.name ?? "Aanya"}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {activeIncognito && !isViewingAsOther && (
-              <Link
-                href={demoHref("/settings")}
-                className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[11px] font-bold text-white"
-              >
-                <EyeOff className="h-3 w-3" />
-                Incognito
-              </Link>
-            )}
-          </div>
-        </div>
-
-        {/* Sifarish Mode Switch */}
-        <div className="mt-3 flex items-center justify-between rounded-2xl border border-line bg-surface px-3.5 py-2.5">
-          <div className="flex items-center gap-2.5">
-            <span
-              className={`flex h-8 w-8 items-center justify-center rounded-xl transition-colors ${
-                activeSifarishOn ? "bg-swiggy text-white" : "bg-white text-muted border border-line"
-              }`}
-            >
-              <Sparkles className="h-4 w-4" />
-            </span>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-extrabold text-ink">Sifarish</span>
-                <span className="text-[11px] font-semibold text-muted">
-                  {activeSifarishOn ? "Friends' Eats on" : "Off"}
-                </span>
-              </div>
-              <p className="text-[11px] text-muted">
-                {activeSifarishOn
-                  ? "Restaurants your campus friends visited"
-                  : "Turn on to see where friends ate"}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            role="switch"
-            aria-checked={activeSifarishOn}
-            aria-label="Toggle Sifarish mode"
-            onClick={() => setSifarishOn(!activeSifarishOn)}
-            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
-              activeSifarishOn ? "bg-swiggy" : "bg-[#d6d0ca]"
-            }`}
-          >
-            <span
-              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-                activeSifarishOn ? "translate-x-6" : "translate-x-1"
-              }`}
-            />
-          </button>
-        </div>
-
-        {isViewingAsOther && (
-          <div className="mt-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-semibold text-amber-900">
-            Viewing Sifarish feed as <span className="font-extrabold">{viewerUser?.name}</span> (demo view)
-          </div>
-        )}
-      </header>
-
-      <div className="space-y-5 px-4 pt-4">
-        {latestBooking && (
-          <Link
-            href={demoHref(`/booking/${latestBooking.orderId}`)}
-            className="flex items-center justify-between rounded-2xl border border-swiggy/30 bg-swiggy-soft/70 px-3.5 py-2.5"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <CalendarCheck className="h-4 w-4 shrink-0 text-swiggy" />
-              <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-ink">
-                  {latestBooking.restaurantName} · {latestBooking.status === "completed" ? "Visit done" : "Confirmed"}
-                </p>
-                <p className="text-[11px] text-muted">
-                  {latestBooking.reservationDate} at {latestBooking.displayTime} · {latestBooking.guestCount}{" "}
-                  {latestBooking.guestCount === 1 ? "guest" : "guests"}
-                </p>
-              </div>
-            </div>
-            <span className="shrink-0 text-xs font-bold text-swiggy">
-              {latestBooking.status === "completed" ? "Rate →" : "View →"}
-            </span>
-          </Link>
-        )}
-
-        {/* Sifarish Feed Section */}
-        {activeSifarishOn && (
-          <section aria-label="Friends' Eats feed" className="space-y-3">
-            {!isCollegeFallback ? (
-              <>
-                <div className="flex items-baseline justify-between">
-                  <div>
-                    <h2 className="text-lg font-extrabold text-ink">Friends&apos; Eats</h2>
-                    <p className="text-xs text-muted">
-                      Sorted by latest friend visit, then rating
-                    </p>
-                  </div>
-                  <span className="text-xs font-bold text-swiggy">
-                    {friendsFeed.length} spots
-                  </span>
-                </div>
-
-                <div className="space-y-3">
-                  {friendsFeed.map((item) => (
-                    <RestaurantCard
-                      key={item.restaurant.id}
-                      restaurant={item.restaurant}
-                      variant="feed"
-                      friendRatings={item.friendRatings}
-                      onOrderClick={setOrderTarget}
-                    />
-                  ))}
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="rounded-2xl border border-dashed border-swiggy/40 bg-white p-4">
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-swiggy-soft text-swiggy">
-                      <GraduationCap className="h-5 w-5" />
-                    </span>
-                    <div className="flex-1">
-                      <h2 className="text-sm font-extrabold text-ink">
-                        No friend visits yet
-                      </h2>
-                      <p className="mt-0.5 text-xs text-muted">
-                        Showing places students from VIT Vellore visited this month instead.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={handleInvite}
-                        className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-swiggy px-3 py-1.5 text-xs font-bold text-white"
-                      >
-                        {inviteCopied ? (
-                          <>
-                            <Check className="h-3.5 w-3.5" />
-                            Invite link copied
-                          </>
-                        ) : (
-                          <>
-                            <UserPlus className="h-3.5 w-3.5" />
-                            Invite friends
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-baseline justify-between pt-1">
-                  <h3 className="text-base font-extrabold text-ink">
-                    Students from your college visited
-                  </h3>
-                </div>
-
-                <div className="space-y-3">
-                  {collegeFeed.slice(0, 6).map((item) => (
-                    <RestaurantCard
-                      key={item.restaurant.id}
-                      restaurant={item.restaurant}
-                      variant="college"
-                      studentsThisMonth={item.studentsThisMonth}
-                      onOrderClick={setOrderTarget}
-                    />
-                  ))}
-                </div>
-              </>
-            )}
-          </section>
-        )}
-
-        {/* Standard Swiggy Restaurants Fallback / Below Feed */}
-        <section className="space-y-3">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-base font-extrabold text-ink">
-              {activeSifarishOn ? "All Dineout around VIT" : "Popular Dineout near VIT Vellore"}
-            </h2>
-            <span className="text-xs font-medium text-muted">
-              {RESTAURANTS.length} places
-            </span>
-          </div>
-
-          <div className="space-y-3">
-            {RESTAURANTS.map((restaurant) => (
-              <RestaurantCard
-                key={`all-${restaurant.id}`}
-                restaurant={restaurant}
-                variant="feed"
-                onOrderClick={setOrderTarget}
-              />
-            ))}
-          </div>
-        </section>
-      </div>
-
-      {/* First-time Privacy Sheet */}
-      <PrivacySheet
-        open={activeOnboardingStep === "privacy"}
-        initialChoice={privacy}
-        onContinue={(choice) => chooseInitialPrivacy(choice)}
-        onCancel={() => {
-          setOnboardingStep("idle");
-          setSifarishOn(false);
-        }}
-      />
-
-      {/* First-time Swipe Deck & Shortlist */}
-      {(activeOnboardingStep === "deck" || activeOnboardingStep === "shortlist") && (
-        <SwipeDeck
-          cards={deckCards}
-          shortlistIds={shortlist}
-          onSwipeRight={swipeRight}
-          onSwipeLeft={swipeLeft}
-          onCompleteDeck={finishDeck}
-          onDismissShortlist={dismissShortlist}
-          mode={activeOnboardingStep}
-          onOrderClick={setOrderTarget}
-        />
-      )}
-
-      <OrderSheet restaurant={orderTarget} onClose={() => setOrderTarget(null)} />
-    </main>
-  );
-}
+const FESTIVAL_DEALS = [
+  { id: "d1", title: "Merriest\nDeals", badge: "GET 70% OFF" },
+  { id: "d2", title: "Scan Red &\nWin ₹1000", emoji: "🎁" },
+  { id: "d3", title: "Min.\n₹200 OFF", emoji: "🎟️" },
+  { id: "d4", title: "Party Under\n₹999", emoji: "🍔" },
+];
 
 export default function HomePage() {
+  const router = useRouter();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const [verticalNote, setVerticalNote] = useState<string | null>(null);
+
+  const {
+    activeSubTab,
+    vegOnly,
+    cashbackDismissed,
+    setActiveSubTab,
+    toggleVegOnly,
+    dismissCashback,
+  } = useSwiggyStore();
+
+  const isEatRight = activeSubTab === "eatright";
+  const isOffers = activeSubTab === "offers";
+
+  const headerGradient = isEatRight
+    ? "linear-gradient(180deg, #2a1282 0%, #4c23c9 62%, #6d42e2 100%)"
+    : isOffers
+      ? "linear-gradient(180deg, #072617 0%, #0f4428 70%, #175c35 100%)"
+      : "linear-gradient(180deg, #051c10 0%, #0a351e 65%, #114b2b 100%)";
+
+  const activeVerticalTint = isEatRight
+    ? "linear-gradient(180deg, #744cf0 0%, #4c23c9 100%)"
+    : "linear-gradient(180deg, #1b653c 0%, #0b3920 100%)";
+
+  const handleSubTabChange = (tab: FoodSubTabId) => {
+    if (tab === "under299") {
+      router.push("/collection/under-299");
+      return;
+    }
+    setActiveSubTab(tab);
+    scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleVerticalSelect = (id: VerticalTabId) => {
+    if (id === "food") return;
+    setVerticalNote(`${id.charAt(0).toUpperCase() + id.slice(1)} view is mocked outside this Food recreation.`);
+    setTimeout(() => setVerticalNote(null), 2200);
+  };
+
+  const handleScroll = () => {
+    const top = scrollRef.current?.scrollTop ?? 0;
+    setScrolled(top > 180);
+  };
+
+  const activeBottomNav =
+    activeSubTab === "bolt"
+      ? "bolt"
+      : activeSubTab === "eatright"
+        ? "eatright"
+        : "food";
+
   return (
-    <Suspense fallback={<div className="p-4 text-sm text-muted">Loading Sifarish...</div>}>
-      <HomeContent />
-    </Suspense>
+    <div className="relative flex h-full flex-col bg-white">
+      {/* Sticky white SubTabBar appears when scrolled past hero (matches screenshots #3, #9, #10) */}
+      {scrolled && (
+        <div className="absolute inset-x-0 top-0 z-30 bg-white">
+          <SubTabBar
+            active={activeSubTab}
+            variant="light"
+            compact
+            onChange={handleSubTabChange}
+          />
+        </div>
+      )}
+
+      <div
+        ref={scrollRef}
+        onScroll={handleScroll}
+        className="flex-1 overflow-y-auto no-scrollbar"
+      >
+        {/* Themed Swiggy Header */}
+        <header style={{ background: headerGradient }} className="text-white">
+          {/* Location + Action pills */}
+          <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-0.5">
+                <span className="text-[15.5px] font-black tracking-tight">PG 2</span>
+                <ChevronDown className="h-4 w-4 text-white/90" strokeWidth={2.5} />
+              </div>
+              <p className="truncate text-[11px] font-medium text-white/75">
+                Room No. 501, Fifth Floor, Ssm Elite...
+              </p>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/25 text-[8px] font-black leading-none text-white">
+                FREE
+              </span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/30 text-white">
+                <User className="h-4 w-4" />
+              </span>
+            </div>
+          </div>
+
+          {/* 4-Vertical Folder Tabs */}
+          <VerticalSwitcher
+            active="food"
+            themeTint={activeVerticalTint}
+            onSelect={handleVerticalSelect}
+          />
+
+          {/* Search + VEG Toggle */}
+          <div className="flex items-center gap-2.5 px-3.5 pt-3 pb-2">
+            <SearchBar
+              readOnly
+              placeholder="Try 'Cake'"
+              onClick={() => router.push("/search")}
+            />
+            <VegToggle checked={vegOnly} onChange={toggleVegOnly} />
+          </div>
+
+          {/* Sub-tabs inside hero */}
+          <SubTabBar
+            active={activeSubTab}
+            variant="dark"
+            onChange={handleSubTabChange}
+          />
+
+          {/* Hero Banner matching active Food tab */}
+          {isEatRight ? (
+            <div>
+              <div className="flex items-center justify-between px-4 pt-4 pb-3">
+                <div>
+                  <h1 className="text-[28px] font-black leading-none tracking-tight">
+                    EatRight
+                  </h1>
+                  <p className="mt-1.5 max-w-[170px] text-[11px] font-medium leading-snug text-white/90">
+                    High protein, low cal, high fibre &amp; no added sugar meals
+                  </p>
+                </div>
+                <div className="flex items-end gap-1 text-[34px] leading-none">
+                  <span>🥗</span>
+                  <span>💪</span>
+                  <span>🥑</span>
+                </div>
+              </div>
+              <Link
+                href="/collection/under-299"
+                className="flex items-center justify-between bg-[#5b40df] px-4 py-2 text-[11.5px] font-bold text-white"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-amber-400 text-[9px] font-black text-ink">
+                    ₹
+                  </span>
+                  How to win ₹300 and an <strong>iPhone 17</strong>
+                </span>
+                <ChevronsRight className="h-4 w-4" />
+              </Link>
+            </div>
+          ) : isOffers ? (
+            <div className="flex items-center justify-between px-4 pt-3 pb-4">
+              <div>
+                <h1 className="text-[26px] font-black leading-[1.02] tracking-tight text-[#fde047]">
+                  Offer
+                  <br />
+                  zone
+                </h1>
+                <p className="mt-1 text-[11.5px] font-semibold text-white/90">
+                  Enjoy The Holiday Season!
+                </p>
+              </div>
+              <div className="flex h-20 w-24 items-center justify-center rounded-2xl bg-white/10 text-[42px]">
+                🎄
+              </div>
+            </div>
+          ) : (
+            <div className="px-3.5 pt-2 pb-4">
+              <div className="mb-2.5 flex items-center justify-center gap-2 text-center">
+                <span className="text-lg">🎄</span>
+                <div>
+                  <p className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-[#fde68a]">
+                    &apos;TIS THE
+                  </p>
+                  <p className="text-[22px] font-black leading-none tracking-tight text-[#fde68a]">
+                    SEASON
+                  </p>
+                </div>
+                <span className="text-lg">🛷</span>
+              </div>
+              <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                {FESTIVAL_DEALS.map((d) => (
+                  <Link
+                    key={d.id}
+                    href="/collection/under-299"
+                    className="flex h-[82px] w-[86px] shrink-0 flex-col items-center justify-between rounded-[14px] border border-white/15 bg-gradient-to-b from-[#166534] to-[#064e2b] p-2 text-center"
+                  >
+                    <p className="whitespace-pre-line text-[10px] font-extrabold leading-tight text-white">
+                      {d.title}
+                    </p>
+                    {d.badge ? (
+                      <span className="rounded-full bg-[#fde047] px-1.5 py-0.5 text-[8.5px] font-black text-[#052e16]">
+                        {d.badge}
+                      </span>
+                    ) : (
+                      <span className="text-[22px] leading-none">{d.emoji}</span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </header>
+
+        {/* Sub-tab vertical feed body */}
+        {isEatRight ? (
+          <HomeEatRightView vegOnly={vegOnly} />
+        ) : isOffers ? (
+          <HomeOffersView vegOnly={vegOnly} />
+        ) : (
+          <HomeAllView vegOnly={vegOnly} />
+        )}
+      </div>
+
+      {/* Transient note if another vertical is tapped */}
+      {verticalNote && (
+        <div className="absolute top-16 left-4 right-4 z-40 rounded-xl bg-ink/90 px-3 py-2 text-center text-[11px] font-semibold text-white shadow-lg">
+          {verticalNote}
+        </div>
+      )}
+
+      {/* Dismissible Cashback Banner Toast from screenshot #1 */}
+      {!cashbackDismissed && activeSubTab === "all" && !scrolled && (
+        <div className="relative z-20 flex items-center gap-2.5 bg-gradient-to-r from-[#064e2b] to-[#115e38] px-4 py-2.5 text-white">
+          <Sparkles className="h-4.5 w-4.5 shrink-0 text-[#4ade80]" />
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="text-[12.5px] font-extrabold">Earn up to ₹225 cashback</p>
+            <p className="truncate text-[10.5px] text-white/80">
+              with Gourmet Triple Treat! Order now.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Dismiss banner"
+            onClick={dismissCashback}
+            className="rounded-full bg-white/15 p-1 text-white"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      <BottomNavigation active={activeBottomNav} onSelectSubTab={handleSubTabChange} />
+    </div>
   );
 }
