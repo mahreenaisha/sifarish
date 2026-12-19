@@ -6,12 +6,20 @@ import {
   getRestaurantById,
   getUserById,
 } from "./data";
-import type { PrivacyMode, Restaurant, User, Visit } from "./types";
+import type {
+  PrivacyMode,
+  Restaurant,
+  User,
+  UserProfileOverride,
+  Visit,
+  VisitType,
+} from "./types";
 
 export interface FriendRatingBadge {
   user: User;
   rating: number;
   date: string;
+  visitType?: VisitType;
 }
 
 export interface FriendsFeedItem {
@@ -34,6 +42,7 @@ export interface FeedContext {
   currentUserPrivacy: PrivacyMode;
   myRatings: Visit[];
   acceptedFriendIds?: string[];
+  profileOverrides?: Record<string, UserProfileOverride>;
 }
 
 export function getFriendsOf(userId: string, overrideFriendIds?: string[]): Set<string> {
@@ -68,17 +77,52 @@ export function isVisibleToViewer(
 
 function getEffectiveOwner(
   userId: string,
-  ctx: Pick<FeedContext, "currentUserId" | "currentUserPrivacy">
+  ctx: Pick<FeedContext, "currentUserId" | "currentUserPrivacy" | "profileOverrides">
 ): User | undefined {
   const base = getUserById(userId);
   if (!base) return undefined;
+  const override = ctx.profileOverrides?.[userId];
+  const merged: User = override
+    ? {
+        ...base,
+        name: override.name?.trim() || base.name,
+        handle: override.handle?.trim() || base.handle,
+        bio: override.bio !== undefined ? override.bio : base.bio,
+        branch: override.branch?.trim() || base.branch,
+        avatarUrl: override.avatarUrl ?? base.avatarUrl,
+      }
+    : base;
   if (userId === ctx.currentUserId) {
     return {
-      ...base,
+      ...merged,
       privacy: ctx.currentUserPrivacy,
     };
   }
-  return base;
+  return merged;
+}
+
+export function resolveUserProfile(
+  base: User | undefined,
+  override?: UserProfileOverride
+): User | undefined {
+  if (!base) return undefined;
+  if (!override) return base;
+  const name = override.name?.trim() || base.name;
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+  return {
+    ...base,
+    name,
+    initials: initials || base.initials,
+    handle: override.handle?.trim() || base.handle,
+    bio: override.bio !== undefined ? override.bio : base.bio,
+    branch: override.branch?.trim() || base.branch,
+    avatarUrl: override.avatarUrl ?? base.avatarUrl,
+  };
 }
 
 function getAggregateCount(restaurantId: string): number | undefined {
@@ -109,10 +153,20 @@ export function buildFriendsFeed(ctx: FeedContext): FriendsFeedItem[] {
     const existingIdx = list.findIndex((item) => item.user.id === owner.id);
     if (existingIdx >= 0) {
       if (visit.date > list[existingIdx].date) {
-        list[existingIdx] = { user: owner, rating: visit.rating, date: visit.date };
+        list[existingIdx] = {
+          user: owner,
+          rating: visit.rating,
+          date: visit.date,
+          visitType: visit.visitType,
+        };
       }
     } else {
-      list.push({ user: owner, rating: visit.rating, date: visit.date });
+      list.push({
+        user: owner,
+        rating: visit.rating,
+        date: visit.date,
+        visitType: visit.visitType,
+      });
     }
     byRestaurant.set(visit.restaurantId, list);
   }
@@ -195,7 +249,12 @@ export function getFriendsVisitedForRestaurant(
 
     // Prioritize friends + public VIT profiles cleanly
     if (!result.some((r) => r.user.id === owner.id)) {
-      result.push({ user: owner, rating: visit.rating, date: visit.date });
+      result.push({
+        user: owner,
+        rating: visit.rating,
+        date: visit.date,
+        visitType: visit.visitType,
+      });
     }
   }
 

@@ -5,6 +5,8 @@
     "handle": "@aanya.vit",
     "initials": "AA",
     "avatarColor": "#FC8019",
+    "avatarUrl": "https://images.pexels.com/photos/36268093/pexels-photo-36268093.jpeg?auto=compress&cs=tinysrgb&w=400",
+    "bio": "Always down for late-night katpadi shawarma & filter coffee.",
     "college": "VIT Vellore",
     "branch": "CSE '27",
     "privacy": "private"
@@ -15,6 +17,8 @@
     "handle": "@riya.sharma",
     "initials": "RI",
     "avatarColor": "#E11D48",
+    "avatarUrl": "https://images.pexels.com/photos/13569755/pexels-photo-13569755.jpeg?auto=compress&cs=tinysrgb&w=400",
+    "bio": "Cafe hopper · rating iced lattes & pasta around Gate 2.",
     "college": "VIT Vellore",
     "branch": "ECE '27",
     "privacy": "public"
@@ -25,6 +29,8 @@
     "handle": "@arjun.nair",
     "initials": "AR",
     "avatarColor": "#2563EB",
+    "avatarUrl": "https://images.pexels.com/photos/35080504/pexels-photo-35080504.jpeg?auto=compress&cs=tinysrgb&w=400",
+    "bio": "Biryani loyalist. Will walk to Katpadi for good mandi.",
     "college": "VIT Vellore",
     "branch": "CSE '26",
     "privacy": "public"
@@ -35,6 +41,8 @@
     "handle": "@dev.kapoor",
     "initials": "DE",
     "avatarColor": "#059669",
+    "avatarUrl": "https://images.pexels.com/photos/32831258/pexels-photo-32831258.jpeg?auto=compress&cs=tinysrgb&w=400",
+    "bio": "Post-lab dinner crew & rooftop grill hunting.",
     "college": "VIT Vellore",
     "branch": "IT '27",
     "privacy": "public"
@@ -45,6 +53,8 @@
     "handle": "@meera.iyer",
     "initials": "ME",
     "avatarColor": "#7C3AED",
+    "avatarUrl": "https://images.pexels.com/photos/37593813/pexels-photo-37593813.jpeg?auto=compress&cs=tinysrgb&w=400",
+    "bio": "Dessert first, always. Sketching in quiet cafes.",
     "college": "VIT Vellore",
     "branch": "Design '28",
     "privacy": "private"
@@ -55,6 +65,8 @@
     "handle": "@zain.ali",
     "initials": "ZA",
     "avatarColor": "#0D9488",
+    "avatarUrl": "https://images.pexels.com/photos/38083836/pexels-photo-38083836.jpeg?auto=compress&cs=tinysrgb&w=400",
+    "bio": "Searching for the crispiest dosa & strongest chai.",
     "college": "VIT Vellore",
     "branch": "Mech '26",
     "privacy": "public"
@@ -65,6 +77,8 @@
     "handle": "@tara.menon",
     "initials": "TA",
     "avatarColor": "#D97706",
+    "avatarUrl": "https://images.pexels.com/photos/39002915/pexels-photo-39002915.jpeg?auto=compress&cs=tinysrgb&w=400",
+    "bio": "Weekend brunch & hostel momo runs.",
     "college": "VIT Vellore",
     "branch": "BioTech '27",
     "privacy": "private"
@@ -75,6 +89,8 @@
     "handle": "@neha.verma",
     "initials": "NE",
     "avatarColor": "#DB2777",
+    "avatarUrl": "https://images.pexels.com/photos/37607665/pexels-photo-37607665.jpeg?auto=compress&cs=tinysrgb&w=400",
+    "bio": "Ramen, momos, and midnight Swiggy orders.",
     "college": "VIT Vellore",
     "branch": "CSE '28",
     "privacy": "private"
@@ -85,6 +101,8 @@
     "handle": "@rohan.das",
     "initials": "RO",
     "avatarColor": "#4F46E5",
+    "avatarUrl": "https://images.pexels.com/photos/12366973/pexels-photo-12366973.jpeg?auto=compress&cs=tinysrgb&w=400",
+    "bio": "Budget eats under ₹300 around VIT Main Gate.",
     "college": "VIT Vellore",
     "branch": "EEE '27",
     "privacy": "public"
@@ -95,6 +113,8 @@
     "handle": "@ishaan.bhat",
     "initials": "IS",
     "avatarColor": "#0284C7",
+    "avatarUrl": "https://images.pexels.com/photos/38086389/pexels-photo-38086389.jpeg?auto=compress&cs=tinysrgb&w=400",
+    "bio": "Trying every new pizza spot before placements.",
     "college": "VIT Vellore",
     "branch": "AI '28",
     "privacy": "public"
@@ -105,6 +125,8 @@
     "handle": "@kabir.roy",
     "initials": "KA",
     "avatarColor": "#475569",
+    "avatarUrl": "https://images.pexels.com/photos/7616706/pexels-photo-7616706.jpeg?auto=compress&cs=tinysrgb&w=400",
+    "bio": "Fresher exploring Katpadi food spots one meal at a time.",
     "college": "VIT Vellore",
     "branch": "CSE '29",
     "privacy": "private"

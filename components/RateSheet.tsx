@@ -4,11 +4,13 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, Lock, Star, Users, X } from "lucide-react";
 import { useSifarishStore } from "@/lib/store";
+import type { VisitType } from "@/lib/types";
 
 interface RateSheetProps {
   open: boolean;
   restaurantId: string;
   restaurantName: string;
+  visitType?: VisitType;
   onClose: () => void;
   onSubmitted?: (result: { earnedPoints: number; capReached: boolean; rating: number }) => void;
 }
@@ -17,6 +19,7 @@ export function RateSheet({
   open,
   restaurantId,
   restaurantName,
+  visitType = "dineout",
   onClose,
   onSubmitted,
 }: RateSheetProps) {
@@ -30,6 +33,7 @@ export function RateSheet({
       restaurantName,
       rating: stars,
       shared,
+      visitType,
     });
     onSubmitted?.({
       earnedPoints: res.earnedPoints,

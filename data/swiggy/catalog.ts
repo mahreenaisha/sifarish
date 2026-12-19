@@ -760,10 +760,39 @@ export const MORE_PAYMENTS: PaymentOptionItem[] = [
   { id: "cred", title: "CRED pay" },
 ];
 
+import { RESTAURANTS as SIFARISH_RESTAURANTS } from "@/lib/data";
+
 export function getSwiggyRestaurant(id: string): SwiggyRestaurant {
-  return (
-    SWIGGY_RESTAURANTS.find((r) => r.id === id) ?? SWIGGY_RESTAURANTS[0]
-  );
+  const existing = SWIGGY_RESTAURANTS.find((r) => r.id === id);
+  if (existing) return existing;
+
+  const sifarish = SIFARISH_RESTAURANTS.find((r) => r.id === id);
+  if (sifarish) {
+    return {
+      id: sifarish.id,
+      name: sifarish.name,
+      imageUrl: sifarish.imageUrl,
+      rating: sifarish.avgRating,
+      ratingCount: "1.2K+",
+      deliveryTime: `${Math.max(15, Math.round(14 + sifarish.distanceKm * 6))}-${Math.max(25, Math.round(22 + sifarish.distanceKm * 7))} mins`,
+      cuisines: sifarish.cuisine,
+      costForTwo: sifarish.costForTwo,
+      locality: `${sifarish.locality} · ${sifarish.distanceKm.toFixed(1)} km`,
+      distanceKm: sifarish.distanceKm,
+      offerHeadline: sifarish.deals[0]?.title ?? "FLAT 20% OFF",
+      offerSubline: "Order online via Swiggy",
+      freeDelivery: true,
+      award: "Sifarish Student Pick",
+      carouselOffers: sifarish.deals.map((d) => ({
+        id: String(d.id),
+        title: d.title,
+        subtitle: d.description,
+        code: "VITDINE",
+      })),
+    };
+  }
+
+  return SWIGGY_RESTAURANTS[0];
 }
 
 export function getAllMockDishes(): SwiggyDish[] {

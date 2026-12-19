@@ -6,10 +6,22 @@ export interface User {
   handle: string;
   initials: string;
   avatarColor: string;
+  avatarUrl?: string;
+  bio?: string;
   college: string;
   branch?: string;
   privacy: PrivacyMode;
 }
+
+export interface UserProfileOverride {
+  name?: string;
+  handle?: string;
+  bio?: string;
+  branch?: string;
+  avatarUrl?: string;
+}
+
+export type VisitType = "dineout" | "delivery";
 
 export interface RestaurantDeal {
   id: string | number;
@@ -47,6 +59,7 @@ export interface Visit {
   rating: number;
   date: string; // YYYY-MM-DD
   shared: boolean;
+  visitType?: VisitType;
 }
 
 export interface CollegeAggregate {

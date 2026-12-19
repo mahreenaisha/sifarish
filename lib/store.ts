@@ -8,7 +8,14 @@ import {
   countEarnedRatingsInWeek,
   getIsoWeekKey,
 } from "./points";
-import type { BookingRecord, PointsEntry, PrivacyMode, Visit } from "./types";
+import type {
+  BookingRecord,
+  PointsEntry,
+  PrivacyMode,
+  UserProfileOverride,
+  Visit,
+  VisitType,
+} from "./types";
 
 function getPreviousWeekKey(): string {
   const d = new Date();
@@ -40,6 +47,15 @@ const INITIAL_LEDGER: PointsEntry[] = [
   },
 ];
 
+export interface DeliveryOrderRecord {
+  orderId: string;
+  restaurantId: string;
+  restaurantName: string;
+  totalRupees: number;
+  itemCount: number;
+  createdAt: string;
+}
+
 export interface SifarishState {
   studentRewardsVerified: boolean;
   modeChosen: boolean;
@@ -49,7 +65,9 @@ export interface SifarishState {
   friendIds: string[];
   incomingRequests: string[];
   sentRequests: string[];
+  profileOverrides: Record<string, UserProfileOverride>;
   bookings: BookingRecord[];
+  deliveryOrders: DeliveryOrderRecord[];
   myRatings: Visit[];
   pointsLedger: PointsEntry[];
   liveBooking: boolean;
@@ -60,18 +78,23 @@ export interface SifarishState {
   setCurrentUserId: (userId: string) => void;
   setViewAsUserId: (userId: string | null) => void;
   setLiveBooking: (live: boolean) => void;
+  updateProfile: (patch: UserProfileOverride) => void;
   acceptFriendRequest: (userId: string) => void;
   declineFriendRequest: (userId: string) => void;
   removeFriend: (userId: string) => void;
   sendFriendRequest: (userId: string) => void;
   addBooking: (booking: BookingRecord) => void;
+  cancelBooking: (orderId: string) => void;
   updateBookingStatus: (orderId: string, status: BookingRecord["status"]) => void;
+  recordDeliveryOrder: (order: DeliveryOrderRecord) => void;
   fastForwardLatestBooking: () => BookingRecord | null;
+  toggleRatingShared: (restaurantId: string) => void;
   submitRating: (input: {
     restaurantId: string;
     restaurantName: string;
     rating: number;
     shared: boolean;
+    visitType?: VisitType;
   }) => { earnedPoints: number; capReached: boolean; visit: Visit };
   resetDemo: () => void;
 }
@@ -85,7 +108,9 @@ const DEFAULT_STATE = {
   friendIds: INITIAL_FRIENDS,
   incomingRequests: INITIAL_REQUESTS,
   sentRequests: [] as string[],
+  profileOverrides: {} as Record<string, UserProfileOverride>,
   bookings: [] as BookingRecord[],
+  deliveryOrders: [] as DeliveryOrderRecord[],
   myRatings: [] as Visit[],
   pointsLedger: INITIAL_LEDGER,
   liveBooking: false,
@@ -112,6 +137,17 @@ export const useSifarishStore = create<SifarishState>()(
       setViewAsUserId: (viewAsUserId) => set({ viewAsUserId }),
 
       setLiveBooking: (liveBooking) => set({ liveBooking }),
+
+      updateProfile: (patch) =>
+        set((s) => ({
+          profileOverrides: {
+            ...s.profileOverrides,
+            [s.currentUserId]: {
+              ...s.profileOverrides[s.currentUserId],
+              ...patch,
+            },
+          },
+        })),
 
       acceptFriendRequest: (userId) =>
         set((s) => ({
@@ -160,6 +196,13 @@ export const useSifarishStore = create<SifarishState>()(
           };
         }),
 
+      cancelBooking: (orderId) =>
+        set((s) => ({
+          bookings: s.bookings.map((b) =>
+            b.orderId === orderId ? { ...b, status: "cancelled" } : b
+          ),
+        })),
+
       updateBookingStatus: (orderId, status) =>
         set((s) => ({
           bookings: s.bookings.map((b) =>
@@ -167,11 +210,16 @@ export const useSifarishStore = create<SifarishState>()(
           ),
         })),
 
+      recordDeliveryOrder: (order) =>
+        set((s) => ({
+          deliveryOrders: [order, ...s.deliveryOrders],
+        })),
+
       fastForwardLatestBooking: () => {
         const state = get();
         const target =
           state.bookings.find((b) => b.status === "confirmed") ??
-          state.bookings[0] ??
+          state.bookings.find((b) => b.status !== "cancelled") ??
           null;
         if (!target) return null;
 
@@ -184,7 +232,16 @@ export const useSifarishStore = create<SifarishState>()(
         return { ...target, status: "completed" };
       },
 
-      submitRating: ({ restaurantId, restaurantName, rating, shared }) => {
+      toggleRatingShared: (restaurantId) =>
+        set((s) => ({
+          myRatings: s.myRatings.map((r) =>
+            r.userId === s.currentUserId && r.restaurantId === restaurantId
+              ? { ...r, shared: !r.shared }
+              : r
+          ),
+        })),
+
+      submitRating: ({ restaurantId, restaurantName, rating, shared, visitType = "dineout" }) => {
         const state = get();
         const today = new Date().toISOString().slice(0, 10);
         const weekKey = getIsoWeekKey();
@@ -195,6 +252,7 @@ export const useSifarishStore = create<SifarishState>()(
           rating,
           date: today,
           shared,
+          visitType,
         };
 
         const alreadyAwardedForThisRestaurantThisWeek = state.pointsLedger.some(
@@ -216,7 +274,7 @@ export const useSifarishStore = create<SifarishState>()(
                   restaurantId,
                   restaurantName,
                   delta: earnedPoints,
-                  reason: `Verified rating (${rating}★)`,
+                  reason: `Verified ${visitType === "delivery" ? "delivery" : "Dineout"} rating (${rating}★)`,
                   createdAt: new Date().toISOString(),
                   weekKey,
                 },
@@ -243,7 +301,7 @@ export const useSifarishStore = create<SifarishState>()(
       resetDemo: () => set({ ...DEFAULT_STATE }),
     }),
     {
-      name: "sifarish-demo-v2",
+      name: "sifarish-demo-v3",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         studentRewardsVerified: state.studentRewardsVerified,
@@ -254,7 +312,9 @@ export const useSifarishStore = create<SifarishState>()(
         friendIds: state.friendIds,
         incomingRequests: state.incomingRequests,
         sentRequests: state.sentRequests,
+        profileOverrides: state.profileOverrides,
         bookings: state.bookings,
+        deliveryOrders: state.deliveryOrders,
         myRatings: state.myRatings,
         pointsLedger: state.pointsLedger,
         liveBooking: state.liveBooking,

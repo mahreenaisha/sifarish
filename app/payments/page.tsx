@@ -16,17 +16,41 @@ import {
 import { GroupedCard, GroupedRow } from "@/components/swiggy/GroupedCardList";
 import { MORE_PAYMENTS, UPI_APPS } from "@/data/swiggy/catalog";
 import { getCartTotals, useSwiggyStore } from "@/lib/swiggy-store";
+import { useSifarishStore } from "@/lib/store";
+import { getRestaurantById } from "@/lib/data";
 
 export default function PaymentsPage() {
   const router = useRouter();
   const { cart, selectedAddress, selectedPayment, setSelectedPayment, clearCart } =
     useSwiggyStore();
+  const { recordDeliveryOrder } = useSifarishStore();
   const [paid, setPaid] = useState(false);
+  const [paidRestaurantId, setPaidRestaurantId] = useState<string | null>(null);
 
   const totals = getCartTotals(cart);
   const displayTotal = totals.toPay > 0 ? totals.toPay : 195;
   const displaySavings = totals.savings > 0 ? totals.savings : 58;
   const displayCount = totals.itemCount > 0 ? totals.itemCount : 1;
+
+  const isSifarishRestaurant = Boolean(
+    paidRestaurantId && getRestaurantById(paidRestaurantId)
+  );
+
+  const handlePay = () => {
+    const restId = totals.restaurantId;
+    if (getRestaurantById(restId)) {
+      recordDeliveryOrder({
+        orderId: `ORD-${Date.now().toString().slice(-6)}`,
+        restaurantId: restId,
+        restaurantName: totals.restaurantName,
+        totalRupees: displayTotal,
+        itemCount: displayCount,
+        createdAt: new Date().toISOString(),
+      });
+    }
+    setPaidRestaurantId(restId);
+    setPaid(true);
+  };
 
   if (paid) {
     return (
@@ -35,22 +59,48 @@ export default function PaymentsPage() {
           <CheckCircle2 className="h-9 w-9" />
         </div>
         <h1 className="mt-4 text-[19px] font-black text-ink">
-          Order placed (mocked)
+          Order placed (simulated)
         </h1>
         <p className="mt-1.5 text-[12.5px] text-muted">
-          This payment screen is a UI recreation with mock data. Your Sifarish
-          real-data flow stays under the dedicated Dineout MCP routes.
+          {isSifarishRestaurant
+            ? `Verified delivery order saved for ${totals.restaurantName}. Rate it on Sifarish to earn +10 pts!`
+            : "This payment screen is a UI recreation with mock data. Your Sifarish real-data flow stays under the dedicated Dineout MCP routes."}
         </p>
-        <button
-          type="button"
-          onClick={() => {
-            clearCart();
-            router.push("/");
-          }}
-          className="mt-6 w-full rounded-[14px] bg-swiggy-orange py-3.5 text-[14px] font-extrabold text-white"
-        >
-          Back to Swiggy Home
-        </button>
+        {isSifarishRestaurant && paidRestaurantId ? (
+          <div className="mt-6 w-full space-y-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                clearCart();
+                router.push(`/restaurant/${paidRestaurantId}`);
+              }}
+              className="w-full rounded-[14px] bg-swiggy-orange py-3.5 text-[14px] font-extrabold text-white"
+            >
+              Rate this order (+10 pts)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                clearCart();
+                router.push("/sifarish");
+              }}
+              className="w-full rounded-[14px] border border-line bg-surface py-3 text-[13px] font-bold text-ink"
+            >
+              Back to Sifarish
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              clearCart();
+              router.push("/");
+            }}
+            className="mt-6 w-full rounded-[14px] bg-swiggy-orange py-3.5 text-[14px] font-extrabold text-white"
+          >
+            Back to Swiggy Home
+          </button>
+        )}
       </div>
     );
   }
@@ -180,7 +230,7 @@ export default function PaymentsPage() {
               {selectedPayment === "gpay" && (
                 <button
                   type="button"
-                  onClick={() => setPaid(true)}
+                  onClick={handlePay}
                   className="mt-3.5 h-11 w-full rounded-[12px] bg-action-green text-[13.5px] font-extrabold text-white shadow-sm hover:bg-action-green-dark"
                 >
                   Pay via GooglePay
