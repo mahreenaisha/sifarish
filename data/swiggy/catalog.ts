@@ -779,16 +779,30 @@ export function getSwiggyRestaurant(id: string): SwiggyRestaurant {
       costForTwo: sifarish.costForTwo,
       locality: `${sifarish.locality} · ${sifarish.distanceKm.toFixed(1)} km`,
       distanceKm: sifarish.distanceKm,
-      offerHeadline: sifarish.deals[0]?.title ?? "FLAT 20% OFF",
-      offerSubline: "Order online via Swiggy",
+      offerHeadline: "40% off upto ₹80",
+      offerSubline: "USE TRYNEW | ABOVE ₹179",
       freeDelivery: true,
       award: "Sifarish Student Pick",
-      carouselOffers: sifarish.deals.map((d) => ({
-        id: String(d.id),
-        title: d.title,
-        subtitle: d.description,
-        code: "VITDINE",
-      })),
+      carouselOffers: [
+        {
+          id: `${sifarish.id}-del-1`,
+          title: "40% off upto ₹80",
+          subtitle: "USE TRYNEW | ABOVE ₹179",
+          code: "TRYNEW",
+        },
+        {
+          id: `${sifarish.id}-del-2`,
+          title: "Flat ₹125 off",
+          subtitle: "USE FLAVORFUL | ABOVE ₹399",
+          code: "FLAVORFUL",
+        },
+        {
+          id: `${sifarish.id}-del-3`,
+          title: "20% off for students",
+          subtitle: "USE VITBITE | ABOVE ₹249",
+          code: "VITBITE",
+        },
+      ],
     };
   }
 
