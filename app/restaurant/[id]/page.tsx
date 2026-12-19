@@ -32,7 +32,7 @@ function RestaurantContent() {
     currentUserId,
     viewAsUserId,
     privacy,
-    incognito,
+    friendIds,
     bookings,
     myRatings,
   } = useSifarishStore();
@@ -69,10 +69,10 @@ function RestaurantContent() {
         viewerId,
         currentUserId,
         currentUserPrivacy: privacy,
-        currentUserIncognito: incognito,
+        acceptedFriendIds: friendIds,
         myRatings,
       }),
-    [id, viewerId, currentUserId, privacy, incognito, myRatings]
+    [id, viewerId, currentUserId, privacy, friendIds, myRatings]
   );
 
   const userCanRate = canRate(id, bookings);
@@ -95,7 +95,7 @@ function RestaurantContent() {
     <main className="min-h-full bg-white pb-24">
       <div className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-white/95 px-4 py-3 backdrop-blur-md">
         <Link
-          href={demoHref("/")}
+          href={demoHref("/sifarish")}
           className="inline-flex items-center gap-1.5 text-sm font-bold text-ink"
         >
           <ArrowLeft className="h-4 w-4" />

@@ -42,20 +42,20 @@ export function DemoPanel() {
   const handleReset = () => {
     resetDemo();
     setOpen(false);
-    router.push("/?demo=1");
+    router.push("/sifarish?demo=1");
   };
 
   const handlePersonaSwitch = (userId: string) => {
     setCurrentUserId(userId);
     setOpen(false);
-    router.push("/?demo=1");
+    router.push("/sifarish?demo=1");
   };
 
   const handleViewAsRiya = () => {
     const next = viewAsUserId === "riya" ? null : "riya";
     setViewAsUserId(next);
     setOpen(false);
-    router.push("/?demo=1");
+    router.push("/sifarish?demo=1");
   };
 
   const handleFastForward = () => {

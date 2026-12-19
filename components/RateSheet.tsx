@@ -22,7 +22,7 @@ export function RateSheet({
 }: RateSheetProps) {
   const { privacy, submitRating } = useSifarishStore();
   const [stars, setStars] = useState<number>(4);
-  const [shared, setShared] = useState<boolean>(privacy === "friends");
+  const [shared, setShared] = useState<boolean>(true);
 
   const handleSubmit = () => {
     const res = submitRating({
@@ -110,7 +110,7 @@ export function RateSheet({
                 }`}
               >
                 <Users className="h-3.5 w-3.5 text-swiggy" />
-                Share with friends
+                {privacy === "public" ? "Share on VIT" : "Share with friends"}
               </button>
               <button
                 type="button"

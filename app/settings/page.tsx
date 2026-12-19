@@ -4,12 +4,11 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   CheckCircle2,
-  EyeOff,
+  Globe,
   Link2,
   Lock,
   LogOut,
   RotateCcw,
-  Users,
 } from "lucide-react";
 import { useSifarishStore } from "@/lib/store";
 import { useHydrated } from "@/lib/useHydrated";
@@ -19,16 +18,9 @@ function SettingsContent() {
   const searchParams = useSearchParams();
   const authError = searchParams.get("authError");
 
-  const {
-    privacy,
-    incognito,
-    setPrivacy,
-    setIncognito,
-    resetDemo,
-  } = useSifarishStore();
+  const { privacy, setPrivacy, resetDemo } = useSifarishStore();
 
-  const activePrivacy = hydrated ? privacy : "friends";
-  const activeIncognito = hydrated ? incognito : false;
+  const activePrivacy = hydrated ? privacy : "private";
 
   const [connected, setConnected] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -84,97 +76,53 @@ function SettingsContent() {
           </div>
         )}
 
-        {/* Incognito Switch */}
+        {/* Public / Private Switch */}
         <section className="rounded-2xl border border-line bg-white p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-start gap-3">
-                <span
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                  activeIncognito ? "bg-ink text-white" : "bg-surface text-ink"
-                }`}
-              >
-                <EyeOff className="h-5 w-5" />
-              </span>
-              <div>
-                <h2 className="text-sm font-extrabold text-ink">Incognito mode</h2>
-                <p className="mt-0.5 text-xs text-muted">
-                  Hides all your visits from friends, overriding every other privacy setting.
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              role="switch"
-              aria-checked={activeIncognito}
-              aria-label="Toggle Incognito mode"
-              onClick={() => setIncognito(!activeIncognito)}
-              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
-                activeIncognito ? "bg-ink" : "bg-[#d6d0ca]"
-              }`}
-            >
-              <span
-                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-                  activeIncognito ? "translate-x-6" : "translate-x-1"
-                }`}
-              />
-            </button>
-          </div>
-
-          {activeIncognito && (
-            <div className="mt-3 rounded-xl bg-ink px-3 py-2 text-xs font-semibold text-white">
-              Incognito active — friends cannot see any of your ratings or visits.
-            </div>
-          )}
-        </section>
-
-        {/* Privacy Choice */}
-        <section className="rounded-2xl border border-line bg-white p-4">
-          <h2 className="text-sm font-extrabold text-ink">Default visit privacy</h2>
+          <h2 className="text-sm font-extrabold text-ink">Account mode</h2>
           <p className="mt-0.5 text-xs text-muted">
-            Who can see restaurants you rate on Sifarish?
+            Who can see restaurants you share on Sifarish?
           </p>
 
           <div className="mt-3 space-y-2">
             <button
               type="button"
-              onClick={() => setPrivacy("friends")}
+              onClick={() => setPrivacy("private")}
               className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors ${
-                activePrivacy === "friends"
-                  ? "border-swiggy bg-swiggy-soft/50"
+                activePrivacy === "private"
+                  ? "border-swiggy-orange bg-swiggy-soft/50"
                   : "border-line bg-white"
               }`}
             >
-              <Users className="h-4 w-4 shrink-0 text-swiggy" />
+              <Lock className="h-4 w-4 shrink-0 text-swiggy-orange" />
               <div className="flex-1">
-                <p className="text-xs font-bold text-ink">Friends only</p>
+                <p className="text-xs font-bold text-ink">Private</p>
                 <p className="text-[11px] text-muted">
-                  VIT friends see your shared star ratings
+                  Only accepted friends can see your shared ratings
                 </p>
               </div>
-              {activePrivacy === "friends" && (
-                <CheckCircle2 className="h-4 w-4 text-swiggy" />
+              {activePrivacy === "private" && (
+                <CheckCircle2 className="h-4 w-4 text-swiggy-orange" />
               )}
             </button>
 
             <button
               type="button"
-              onClick={() => setPrivacy("private")}
+              onClick={() => setPrivacy("public")}
               className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors ${
-                activePrivacy === "private"
-                  ? "border-swiggy bg-swiggy-soft/50"
+                activePrivacy === "public"
+                  ? "border-swiggy-orange bg-swiggy-soft/50"
                   : "border-line bg-white"
               }`}
             >
-              <Lock className="h-4 w-4 shrink-0 text-muted" />
+              <Globe className="h-4 w-4 shrink-0 text-muted" />
               <div className="flex-1">
-                <p className="text-xs font-bold text-ink">Private</p>
+                <p className="text-xs font-bold text-ink">Public</p>
                 <p className="text-[11px] text-muted">
-                  Only you see your visits
+                  All verified VIT Vellore students can see your shared picks
                 </p>
               </div>
-              {activePrivacy === "private" && (
-                <CheckCircle2 className="h-4 w-4 text-swiggy" />
+              {activePrivacy === "public" && (
+                <CheckCircle2 className="h-4 w-4 text-swiggy-orange" />
               )}
             </button>
           </div>
@@ -186,13 +134,17 @@ function SettingsContent() {
             <div className="flex items-start gap-3">
               <span
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                  connected ? "bg-emerald-50 text-emerald-600" : "bg-swiggy-soft text-swiggy"
+                  connected
+                    ? "bg-emerald-50 text-emerald-600"
+                    : "bg-swiggy-soft text-swiggy-orange"
                 }`}
               >
                 <Link2 className="h-5 w-5" />
               </span>
               <div>
-                <h2 className="text-sm font-extrabold text-ink">Swiggy Dineout MCP</h2>
+                <h2 className="text-sm font-extrabold text-ink">
+                  Swiggy Dineout MCP
+                </h2>
                 <p className="mt-0.5 text-xs text-muted">
                   {checking
                     ? "Checking session..."
@@ -208,7 +160,7 @@ function SettingsContent() {
             {!connected ? (
               <a
                 href="/api/auth/login?returnTo=/settings"
-                className="flex-1 rounded-xl bg-swiggy py-2.5 text-center text-xs font-bold text-white transition-colors hover:bg-swiggy-hover"
+                className="flex-1 rounded-xl bg-swiggy-orange py-2.5 text-center text-xs font-bold text-white transition-colors hover:bg-swiggy-hover"
               >
                 Connect Swiggy
               </a>
@@ -241,7 +193,9 @@ function SettingsContent() {
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={<div className="p-4 text-sm text-muted">Loading settings...</div>}>
+    <Suspense
+      fallback={<div className="p-4 text-sm text-muted">Loading settings...</div>}
+    >
       <SettingsContent />
     </Suspense>
   );
