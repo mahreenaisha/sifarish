@@ -1,13 +1,14 @@
-export type PrivacyMode = "friends" | "private";
+export type PrivacyMode = "public" | "private";
 
 export interface User {
   id: string;
   name: string;
+  handle: string;
   initials: string;
   avatarColor: string;
   college: string;
+  branch?: string;
   privacy: PrivacyMode;
-  incognito: boolean;
 }
 
 export interface RestaurantDeal {

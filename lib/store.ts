@@ -16,6 +16,9 @@ function getPreviousWeekKey(): string {
   return getIsoWeekKey(d);
 }
 
+const INITIAL_FRIENDS = ["riya", "arjun", "dev", "meera", "zain", "tara"];
+const INITIAL_REQUESTS = ["neha", "rohan"];
+
 const INITIAL_LEDGER: PointsEntry[] = [
   {
     id: "seed-pts-1",
@@ -38,32 +41,29 @@ const INITIAL_LEDGER: PointsEntry[] = [
 ];
 
 export interface SifarishState {
-  sifarishOn: boolean;
-  onboarded: boolean;
-  onboardingStep: "idle" | "privacy" | "deck" | "shortlist";
-  privacy: PrivacyMode;
-  incognito: boolean;
+  studentRewardsVerified: boolean;
+  modeChosen: boolean;
+  privacy: PrivacyMode; // "private" = accepted friends only, "public" = all VIT Vellore students
   currentUserId: string;
   viewAsUserId: string | null;
-  shortlist: string[];
-  hidden: string[];
+  friendIds: string[];
+  incomingRequests: string[];
+  sentRequests: string[];
   bookings: BookingRecord[];
   myRatings: Visit[];
   pointsLedger: PointsEntry[];
   liveBooking: boolean;
 
-  setSifarishOn: (on: boolean) => void;
-  setOnboardingStep: (step: SifarishState["onboardingStep"]) => void;
-  chooseInitialPrivacy: (privacy: PrivacyMode) => void;
-  swipeRight: (restaurantId: string) => void;
-  swipeLeft: (restaurantId: string) => void;
-  finishDeck: () => void;
-  dismissShortlist: () => void;
+  verifyStudentRewards: () => void;
+  chooseAccountMode: (privacy: PrivacyMode) => void;
   setPrivacy: (privacy: PrivacyMode) => void;
-  setIncognito: (incognito: boolean) => void;
   setCurrentUserId: (userId: string) => void;
   setViewAsUserId: (userId: string | null) => void;
   setLiveBooking: (live: boolean) => void;
+  acceptFriendRequest: (userId: string) => void;
+  declineFriendRequest: (userId: string) => void;
+  removeFriend: (userId: string) => void;
+  sendFriendRequest: (userId: string) => void;
   addBooking: (booking: BookingRecord) => void;
   updateBookingStatus: (orderId: string, status: BookingRecord["status"]) => void;
   fastForwardLatestBooking: () => BookingRecord | null;
@@ -77,15 +77,14 @@ export interface SifarishState {
 }
 
 const DEFAULT_STATE = {
-  sifarishOn: false,
-  onboarded: false,
-  onboardingStep: "idle" as const,
-  privacy: "friends" as PrivacyMode,
-  incognito: false,
+  studentRewardsVerified: false,
+  modeChosen: false,
+  privacy: "private" as PrivacyMode,
   currentUserId: "me",
   viewAsUserId: null as string | null,
-  shortlist: [] as string[],
-  hidden: [] as string[],
+  friendIds: INITIAL_FRIENDS,
+  incomingRequests: INITIAL_REQUESTS,
+  sentRequests: [] as string[],
   bookings: [] as BookingRecord[],
   myRatings: [] as Visit[],
   pointsLedger: INITIAL_LEDGER,
@@ -97,62 +96,45 @@ export const useSifarishStore = create<SifarishState>()(
     (set, get) => ({
       ...DEFAULT_STATE,
 
-      setSifarishOn: (on) => {
-        const state = get();
-        if (on && !state.onboarded) {
-          set({ sifarishOn: true, onboardingStep: "privacy" });
-          return;
-        }
-        set({ sifarishOn: on });
-      },
+      verifyStudentRewards: () => set({ studentRewardsVerified: true }),
 
-      setOnboardingStep: (step) => set({ onboardingStep: step }),
-
-      chooseInitialPrivacy: (privacy) =>
-        set({
-          privacy,
-          onboardingStep: "deck",
-        }),
-
-      swipeRight: (restaurantId) =>
-        set((s) => ({
-          shortlist: s.shortlist.includes(restaurantId)
-            ? s.shortlist
-            : [...s.shortlist, restaurantId],
-        })),
-
-      swipeLeft: (restaurantId) =>
-        set((s) => ({
-          hidden: s.hidden.includes(restaurantId)
-            ? s.hidden
-            : [...s.hidden, restaurantId],
-        })),
-
-      finishDeck: () =>
-        set({
-          onboarded: true,
-          onboardingStep: get().shortlist.length > 0 ? "shortlist" : "idle",
-        }),
-
-      dismissShortlist: () =>
-        set({
-          onboarded: true,
-          onboardingStep: "idle",
-        }),
+      chooseAccountMode: (privacy) => set({ privacy, modeChosen: true }),
 
       setPrivacy: (privacy) => set({ privacy }),
-
-      setIncognito: (incognito) => set({ incognito }),
 
       setCurrentUserId: (currentUserId) =>
         set({
           currentUserId,
           viewAsUserId: null,
+          friendIds: currentUserId === "newbie" ? [] : INITIAL_FRIENDS,
         }),
 
       setViewAsUserId: (viewAsUserId) => set({ viewAsUserId }),
 
       setLiveBooking: (liveBooking) => set({ liveBooking }),
+
+      acceptFriendRequest: (userId) =>
+        set((s) => ({
+          incomingRequests: s.incomingRequests.filter((id) => id !== userId),
+          friendIds: s.friendIds.includes(userId) ? s.friendIds : [...s.friendIds, userId],
+        })),
+
+      declineFriendRequest: (userId) =>
+        set((s) => ({
+          incomingRequests: s.incomingRequests.filter((id) => id !== userId),
+        })),
+
+      removeFriend: (userId) =>
+        set((s) => ({
+          friendIds: s.friendIds.filter((id) => id !== userId),
+        })),
+
+      sendFriendRequest: (userId) =>
+        set((s) => ({
+          sentRequests: s.sentRequests.includes(userId)
+            ? s.sentRequests
+            : [...s.sentRequests, userId],
+        })),
 
       addBooking: (booking) =>
         set((s) => {
@@ -261,18 +243,17 @@ export const useSifarishStore = create<SifarishState>()(
       resetDemo: () => set({ ...DEFAULT_STATE }),
     }),
     {
-      name: "sifarish-demo-v1",
+      name: "sifarish-demo-v2",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
-        sifarishOn: state.sifarishOn,
-        onboarded: state.onboarded,
-        onboardingStep: state.onboardingStep,
+        studentRewardsVerified: state.studentRewardsVerified,
+        modeChosen: state.modeChosen,
         privacy: state.privacy,
-        incognito: state.incognito,
         currentUserId: state.currentUserId,
         viewAsUserId: state.viewAsUserId,
-        shortlist: state.shortlist,
-        hidden: state.hidden,
+        friendIds: state.friendIds,
+        incomingRequests: state.incomingRequests,
+        sentRequests: state.sentRequests,
         bookings: state.bookings,
         myRatings: state.myRatings,
         pointsLedger: state.pointsLedger,

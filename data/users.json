@@ -2,73 +2,111 @@
   {
     "id": "me",
     "name": "Aanya",
+    "handle": "@aanya.vit",
     "initials": "AA",
     "avatarColor": "#FC8019",
     "college": "VIT Vellore",
-    "privacy": "friends",
-    "incognito": false
+    "branch": "CSE '27",
+    "privacy": "private"
   },
   {
     "id": "riya",
     "name": "Riya",
+    "handle": "@riya.sharma",
     "initials": "RI",
     "avatarColor": "#E11D48",
     "college": "VIT Vellore",
-    "privacy": "friends",
-    "incognito": false
+    "branch": "ECE '27",
+    "privacy": "public"
   },
   {
     "id": "arjun",
     "name": "Arjun",
+    "handle": "@arjun.nair",
     "initials": "AR",
     "avatarColor": "#2563EB",
     "college": "VIT Vellore",
-    "privacy": "friends",
-    "incognito": false
+    "branch": "CSE '26",
+    "privacy": "public"
   },
   {
     "id": "dev",
     "name": "Dev",
+    "handle": "@dev.kapoor",
     "initials": "DE",
     "avatarColor": "#059669",
     "college": "VIT Vellore",
-    "privacy": "friends",
-    "incognito": false
+    "branch": "IT '27",
+    "privacy": "public"
   },
   {
     "id": "meera",
     "name": "Meera",
+    "handle": "@meera.iyer",
     "initials": "ME",
     "avatarColor": "#7C3AED",
     "college": "VIT Vellore",
-    "privacy": "friends",
-    "incognito": false
+    "branch": "Design '28",
+    "privacy": "private"
   },
   {
     "id": "zain",
     "name": "Zain",
+    "handle": "@zain.ali",
     "initials": "ZA",
     "avatarColor": "#0D9488",
     "college": "VIT Vellore",
-    "privacy": "friends",
-    "incognito": false
+    "branch": "Mech '26",
+    "privacy": "public"
   },
   {
     "id": "tara",
     "name": "Tara",
+    "handle": "@tara.menon",
     "initials": "TA",
     "avatarColor": "#D97706",
     "college": "VIT Vellore",
-    "privacy": "private",
-    "incognito": false
+    "branch": "BioTech '27",
+    "privacy": "private"
+  },
+  {
+    "id": "neha",
+    "name": "Neha",
+    "handle": "@neha.verma",
+    "initials": "NE",
+    "avatarColor": "#DB2777",
+    "college": "VIT Vellore",
+    "branch": "CSE '28",
+    "privacy": "private"
+  },
+  {
+    "id": "rohan",
+    "name": "Rohan",
+    "handle": "@rohan.das",
+    "initials": "RO",
+    "avatarColor": "#4F46E5",
+    "college": "VIT Vellore",
+    "branch": "EEE '27",
+    "privacy": "public"
+  },
+  {
+    "id": "ishaan",
+    "name": "Ishaan",
+    "handle": "@ishaan.bhat",
+    "initials": "IS",
+    "avatarColor": "#0284C7",
+    "college": "VIT Vellore",
+    "branch": "AI '28",
+    "privacy": "public"
   },
   {
     "id": "newbie",
     "name": "Kabir",
+    "handle": "@kabir.roy",
     "initials": "KA",
     "avatarColor": "#475569",
     "college": "VIT Vellore",
-    "privacy": "friends",
-    "incognito": false
+    "branch": "CSE '29",
+    "privacy": "private"
   }
 ]

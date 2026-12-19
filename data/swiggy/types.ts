@@ -2,6 +2,7 @@ export type FoodSubTabId =
   | "all"
   | "gourmet"
   | "offers"
+  | "sifarish"
   | "party"
   | "bolt"
   | "eatright"

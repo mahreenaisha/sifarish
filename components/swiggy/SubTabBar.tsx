@@ -7,6 +7,7 @@ import {
   PartyPopper,
   Percent,
   Soup,
+  Users,
   Zap,
 } from "lucide-react";
 import type { FoodSubTabId } from "@/data/swiggy/types";
@@ -21,6 +22,7 @@ export const FOOD_SUB_TABS: SubTabConfig[] = [
   { id: "all", label: "All", icon: LayoutGrid },
   { id: "gourmet", label: "Gourmet", icon: ChefHat },
   { id: "offers", label: "Offers", icon: Percent },
+  { id: "sifarish", label: "Sifarish", icon: Users },
   { id: "party", label: "Party", icon: PartyPopper },
   { id: "bolt", label: "Bolt", icon: Zap },
   { id: "eatright", label: "EatRight", icon: Heart },
