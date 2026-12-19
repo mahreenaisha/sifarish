@@ -227,7 +227,7 @@ function RestaurantContent() {
           {/* Sifarish Friends Visited / Ordered Strip */}
           <div className="mt-3.5 border-t border-white/10 pt-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-white/70">
+              <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#f47b86]">
                 Sifarish · Friends here
               </span>
               {userCanRate && (
@@ -511,7 +511,7 @@ function RestaurantContent() {
 
       {/* Bottom Sticky CTA matching Media (31).jpg + Order Online */}
       <div className="absolute inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#0d0f12]/95 px-3.5 pt-2.5 pb-3.5 backdrop-blur-md">
-        <div className="mb-2 flex items-center justify-center gap-1.5 text-[10.5px] font-bold text-[#4ade80]">
+        <div className="mb-2 flex items-center justify-center gap-1.5 text-[10.5px] font-bold text-[#f47b86]">
           <span>Earn +10 Sifarish points when you rate a verified visit</span>
         </div>
         <div className="flex items-center gap-2.5">

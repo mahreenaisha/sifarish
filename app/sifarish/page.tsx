@@ -177,9 +177,9 @@ function SifarishContent() {
   const showGate = hydrated && !studentRewardsVerified;
 
   const headerBg = isIncognito
-    ? "linear-gradient(180deg, #111317 0%, #1c2026 100%)"
+    ? "linear-gradient(180deg, #140f21 0%, #241933 60%, #17131e 100%)"
     : isDark && !showGate
-      ? "linear-gradient(180deg, #161029 0%, #1d1533 55%, #0d0f12 100%)"
+      ? "linear-gradient(180deg, #24104e 0%, #5c1c66 52%, #be4056 100%)"
       : "linear-gradient(180deg, #2b135f 0%, #6e2170 50%, #d64e5a 100%)";
 
   const surfaceFill = isDark && !showGate ? "#0d0f12" : "#ffffff";
@@ -370,9 +370,17 @@ function SifarishContent() {
                     setMode("dineout");
                     setActiveFilter("all");
                   }}
+                  style={
+                    mode === "dineout"
+                      ? {
+                          background:
+                            "linear-gradient(135deg, #5e1d67 0%, #c84558 100%)",
+                        }
+                      : undefined
+                  }
                   className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-[12px] font-extrabold transition-all ${
                     mode === "dineout"
-                      ? "bg-[#1ba672] text-white shadow-sm"
+                      ? "text-white shadow-sm"
                       : isDark
                         ? "text-white/60"
                         : "text-muted hover:text-ink"
@@ -414,7 +422,7 @@ function SifarishContent() {
                 <Link
                   href={demoHref(`/sifarish/trending?mode=${mode}&scope=circle`)}
                   className={`text-[11.5px] font-bold ${
-                    isDark ? "text-[#4ade80]" : "text-swiggy-orange"
+                    isDark ? "text-[#f47b86]" : "text-swiggy-orange"
                   }`}
                 >
                   View all ›
@@ -445,8 +453,16 @@ function SifarishContent() {
                   </p>
                   <Link
                     href={demoHref("/sifarish/profile?tab=friends")}
+                    style={
+                      isDark
+                        ? {
+                            background:
+                              "linear-gradient(135deg, #5e1d67 0%, #c84558 100%)",
+                          }
+                        : undefined
+                    }
                     className={`mt-3 inline-block rounded-full px-4 py-1.5 text-[11px] font-bold text-white ${
-                      isDark ? "bg-[#1ba672]" : "bg-swiggy-orange"
+                      isDark ? "" : "bg-swiggy-orange"
                     }`}
                   >
                     Add friends
@@ -483,10 +499,10 @@ function SifarishContent() {
                     className={`inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-[11.5px] font-bold transition-colors ${
                       active
                         ? isDark
-                          ? "border-[#1ba672] bg-[#1ba672]/20 text-[#4ade80]"
+                          ? "border-[#d64e5a] bg-[#6e2170]/35 text-[#ffd1d6]"
                           : "border-ink bg-[#f2f3f5] text-ink"
                         : isDark
-                          ? "border-white/15 bg-[#181b20] text-white/75"
+                          ? "border-[#6e2170]/35 bg-[#191422] text-white/75"
                           : "border-line bg-white text-ink-soft"
                     }`}
                   >
@@ -513,7 +529,7 @@ function SifarishContent() {
                 <Link
                   href={demoHref(`/sifarish/trending?mode=${mode}&scope=campus`)}
                   className={`text-[11.5px] font-bold ${
-                    isDark ? "text-[#4ade80]" : "text-swiggy-orange"
+                    isDark ? "text-[#f47b86]" : "text-swiggy-orange"
                   }`}
                 >
                   View all ›
@@ -553,7 +569,7 @@ function SifarishContent() {
         <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20">
           <Link
             href={demoHref(`/booking/${activeBooking.orderId}`)}
-            className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-white/10 bg-[#181b20] px-3 py-2.5 text-white shadow-[0_8px_28px_rgba(2,6,12,0.5)]"
+            className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-[#7b2a6e]/45 bg-[#171320] px-3 py-2.5 text-white shadow-[0_8px_28px_rgba(2,6,12,0.55)]"
           >
             {activeBookingRest?.imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -576,7 +592,7 @@ function SifarishContent() {
                 {activeBooking.displayTime}
               </p>
             </div>
-            <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#1ba672]" />
+            <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#f47b86]" />
           </Link>
         </div>
       )}

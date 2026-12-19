@@ -108,9 +108,9 @@ export function SifarishCard({
           />
 
           <div
-            className={`absolute top-2 left-2 flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-black shadow-sm ${
+            className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-black shadow-sm ${
               dark ? "bg-[#1ba672] text-white" : "bg-white/95 text-ink"
-            }`}
+            } absolute top-2 left-2`}
           >
             <Star
               className={`h-2.5 w-2.5 ${
@@ -168,11 +168,11 @@ export function SifarishCard({
                   dark ? "text-white/55" : "text-muted"
                 }`}
               >
-                <Users
-                  className={`h-3 w-3 ${
-                    dark ? "text-[#4ade80]" : "text-swiggy-orange"
-                  }`}
-                />
+                  <Users
+                    className={`h-3 w-3 ${
+                      dark ? "text-[#f47b86]" : "text-swiggy-orange"
+                    }`}
+                  />
                 {studentsThisMonth ?? 18}+ students
               </span>
             )}
@@ -183,14 +183,14 @@ export function SifarishCard({
   }
 
   return (
-    <Link
-      href={href}
-      className={`group block overflow-hidden rounded-[22px] transition-transform active:scale-[0.99] ${
-        dark
-          ? "border border-white/10 bg-[#181b20]"
-          : "bg-white shadow-[0_3px_14px_rgba(2,6,12,0.06)]"
-      }`}
-    >
+      <Link
+        href={href}
+        className={`group block overflow-hidden rounded-[22px] transition-transform active:scale-[0.99] ${
+          dark
+            ? "border border-[#7b2a6e]/40 bg-[#171320] shadow-[0_6px_22px_rgba(43,19,95,0.28)]"
+            : "bg-white shadow-[0_3px_14px_rgba(2,6,12,0.06)]"
+        }`}
+      >
       <div
         className={`relative h-[176px] w-full overflow-hidden ${
           dark ? "bg-[#111418]" : "bg-surface"
@@ -269,7 +269,7 @@ export function SifarishCard({
         {/* Swiggy-style bottom-right cutout notch */}
         <div
           className={`absolute right-0 bottom-0 flex items-center gap-1 rounded-tl-[16px] px-3 pt-2 pb-1 text-[11px] font-black ${
-            dark ? "bg-[#181b20] text-white" : "bg-white text-ink"
+            dark ? "bg-[#171320] text-white" : "bg-white text-ink"
           }`}
         >
           <Star
@@ -309,7 +309,7 @@ export function SifarishCard({
 
         <p
           className={`mt-1.5 truncate text-[11.5px] font-bold ${
-            dark ? "text-[#4ade80]" : "text-swiggy-orange"
+            dark ? "text-[#f47b86]" : "text-swiggy-orange"
           }`}
         >
           {primaryOffer}

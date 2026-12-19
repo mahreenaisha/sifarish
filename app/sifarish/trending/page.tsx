@@ -126,30 +126,25 @@ function TrendingContent() {
       }`}
     >
       <header
-        className={`shrink-0 border-b px-4 py-3 ${
-          isDark
-            ? "border-white/10 bg-[#0d0f12]"
-            : "border-divider bg-white"
-        }`}
+        style={{
+          background: isDark
+            ? "linear-gradient(180deg, #24104e 0%, #5c1c66 55%, #b93e55 100%)"
+            : "linear-gradient(180deg, #2b135f 0%, #6e2170 55%, #d64e5a 100%)",
+        }}
+        className="relative shrink-0 px-4 pt-3 pb-6 text-white"
       >
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             aria-label="Back"
             onClick={() => router.back()}
-            className={`flex h-8 w-8 items-center justify-center rounded-full ${
-              isDark ? "hover:bg-white/10" : "hover:bg-surface"
-            }`}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-white hover:bg-white/10"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div>
             <h1 className="text-[16px] font-black leading-tight">{title}</h1>
-            <p
-              className={`text-[11px] font-medium ${
-                isDark ? "text-white/60" : "text-muted"
-              }`}
-            >
+            <p className="text-[11px] font-medium text-white/80">
               {mode === "dineout" ? "Dineout" : "Order Online"} ·{" "}
               {hydrated ? `${items.length} spots` : "Loading..."}
             </p>
@@ -166,12 +161,8 @@ function TrendingContent() {
                 onClick={() => setFilter(chip.id)}
                 className={`inline-flex h-7 shrink-0 items-center rounded-full border px-3 text-[11px] font-bold transition-colors ${
                   active
-                    ? isDark
-                      ? "border-[#1ba672] bg-[#1ba672]/20 text-[#4ade80]"
-                      : "border-ink bg-[#f2f3f5] text-ink"
-                    : isDark
-                      ? "border-white/15 bg-[#181b20] text-white/75"
-                      : "border-line bg-white text-ink-soft"
+                    ? "border-white bg-white text-[#2b135f]"
+                    : "border-white/30 bg-white/12 text-white hover:bg-white/20"
                 }`}
               >
                 {chip.label}
@@ -179,6 +170,17 @@ function TrendingContent() {
             );
           })}
         </div>
+
+        <svg
+          viewBox="0 0 390 22"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-x-0 -bottom-[1px] h-4 w-full"
+        >
+          <path
+            d="M0,10 C32,24 64,-2 98,10 C132,22 164,-2 198,10 C232,22 264,-2 298,10 C332,22 362,-2 390,10 L390,22 L0,22 Z"
+            fill={isDark ? "#0d0f12" : "#ffffff"}
+          />
+        </svg>
       </header>
 
       <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 pb-10 no-scrollbar">
