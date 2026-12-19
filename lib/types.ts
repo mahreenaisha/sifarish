@@ -65,6 +65,8 @@ export interface Visit {
 export interface CollegeAggregate {
   restaurantId: string;
   studentsThisMonth: number;
+  dineoutCount?: number;
+  deliveryCount?: number;
 }
 
 export interface SlotDeal {

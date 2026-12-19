@@ -1,10 +1,14 @@
 [
-  { "restaurantId": "rest-2", "studentsThisMonth": 87 },
-  { "restaurantId": "rest-1", "studentsThisMonth": 74 },
-  { "restaurantId": "rest-4", "studentsThisMonth": 63 },
-  { "restaurantId": "rest-5", "studentsThisMonth": 52 },
-  { "restaurantId": "rest-3", "studentsThisMonth": 41 },
-  { "restaurantId": "rest-8", "studentsThisMonth": 38 },
-  { "restaurantId": "rest-10", "studentsThisMonth": 33 },
-  { "restaurantId": "rest-11", "studentsThisMonth": 29 }
+  { "restaurantId": "rest-2", "studentsThisMonth": 87, "dineoutCount": 42, "deliveryCount": 68 },
+  { "restaurantId": "rest-1", "studentsThisMonth": 74, "dineoutCount": 56, "deliveryCount": 31 },
+  { "restaurantId": "rest-3", "studentsThisMonth": 58, "dineoutCount": 58, "deliveryCount": 0 },
+  { "restaurantId": "rest-6", "studentsThisMonth": 49, "dineoutCount": 49, "deliveryCount": 0 },
+  { "restaurantId": "rest-7", "studentsThisMonth": 44, "dineoutCount": 44, "deliveryCount": 0 },
+  { "restaurantId": "rest-4", "studentsThisMonth": 63, "dineoutCount": 24, "deliveryCount": 59 },
+  { "restaurantId": "rest-5", "studentsThisMonth": 52, "dineoutCount": 39, "deliveryCount": 28 },
+  { "restaurantId": "rest-8", "studentsThisMonth": 64, "dineoutCount": 14, "deliveryCount": 64 },
+  { "restaurantId": "rest-10", "studentsThisMonth": 47, "dineoutCount": 22, "deliveryCount": 41 },
+  { "restaurantId": "rest-11", "studentsThisMonth": 55, "dineoutCount": 12, "deliveryCount": 55 },
+  { "restaurantId": "rest-9", "studentsThisMonth": 36, "dineoutCount": 18, "deliveryCount": 34 },
+  { "restaurantId": "rest-12", "studentsThisMonth": 38, "dineoutCount": 38, "deliveryCount": 0 }
 ]

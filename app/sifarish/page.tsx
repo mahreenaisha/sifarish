@@ -125,8 +125,9 @@ function SifarishContent() {
         myRatings,
         acceptedFriendIds: friendIds,
         profileOverrides,
+        visitType: mode,
       }),
-    [viewerId, currentUserId, privacy, myRatings, friendIds, profileOverrides]
+    [viewerId, currentUserId, privacy, myRatings, friendIds, profileOverrides, mode]
   );
 
   const collegeFeed = useMemo(
@@ -138,8 +139,9 @@ function SifarishContent() {
         myRatings,
         acceptedFriendIds: friendIds,
         profileOverrides,
+        visitType: mode,
       }),
-    [viewerId, currentUserId, privacy, myRatings, friendIds, profileOverrides]
+    [viewerId, currentUserId, privacy, myRatings, friendIds, profileOverrides, mode]
   );
 
   const modeMatches = (r: Restaurant) =>

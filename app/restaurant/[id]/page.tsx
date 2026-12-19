@@ -81,6 +81,7 @@ function RestaurantContent() {
         acceptedFriendIds: friendIds,
         profileOverrides,
         myRatings,
+        visitType: "dineout",
       }),
     [id, viewerId, currentUserId, privacy, friendIds, profileOverrides, myRatings]
   );
