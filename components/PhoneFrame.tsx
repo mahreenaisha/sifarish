@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { BottomNav } from "./BottomNav";
 import { DemoPanel } from "./DemoPanel";
 
-const LEGACY_SIFARISH_PREFIXES = ["/points", "/settings", "/booking", "/restaurant/"];
+const LEGACY_SIFARISH_PREFIXES = ["/points", "/settings"];
 
 export function PhoneFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();

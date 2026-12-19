@@ -3,15 +3,14 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
-  Calendar,
   Check,
+  ChevronDown,
+  ChevronUp,
   Coins,
-  Minus,
-  Plus,
-  Users,
+  Moon,
+  Sun,
 } from "lucide-react";
 import { VIT_COORDS } from "@/data/fixtureSlots";
 import { getRestaurantById } from "@/lib/data";
@@ -26,13 +25,21 @@ import {
 import { useSifarishStore } from "@/lib/store";
 import type { AvailableSlotsPayload, DineoutSlot, SlotDeal } from "@/lib/types";
 
-function formatDateChip(dateStr: string): { day: string; num: string } {
+function formatDateTile(dateStr: string, idx: number) {
   const d = new Date(`${dateStr}T00:00:00`);
   return {
-    day: d.toLocaleDateString("en-IN", { weekday: "short" }),
-    num: d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
+    month: d.toLocaleDateString("en-IN", { month: "short" }),
+    num: d.toLocaleDateString("en-IN", { day: "numeric" }),
+    day: idx === 0 ? "Today" : d.toLocaleDateString("en-IN", { weekday: "short" }),
+    full: d.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }),
   };
 }
+
+const GUEST_OPTIONS = [1, 2, 3, 4, 5, 6];
 
 function BookContent() {
   const params = useParams<{ id: string }>();
@@ -56,7 +63,9 @@ function BookContent() {
     slot: DineoutSlot;
     deal: SlotDeal;
   } | null>(null);
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [step, setStep] = useState<"select" | "summary">("select");
   const [usePoints, setUsePoints] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -71,6 +80,13 @@ function BookContent() {
       setSimulatedSlots(simulated);
       const firstDate = payload.slots[0]?.dateStr ?? today;
       setSelectedDate(firstDate);
+      const firstFree = payload.slots.find(
+        (s) => s.dateStr === firstDate && s.deals.some((d) => d.isFree !== false)
+      );
+      if (firstFree) {
+        const deal = firstFree.deals.find((d) => d.isFree !== false);
+        if (deal) setSelectedSlot({ slot: firstFree, deal });
+      }
       setLoading(false);
     });
     return () => {
@@ -106,14 +122,22 @@ function BookContent() {
 
   if (!restaurant) {
     return (
-      <main className="p-6 text-center">
-        <p className="text-sm font-bold text-ink">Restaurant not found</p>
-        <Link href={demoHref("/")} className="mt-3 inline-block text-sm font-bold text-swiggy">
-          Back to Home
+      <div className="flex h-full flex-col items-center justify-center bg-[#0d0f12] p-6 text-center text-white">
+        <p className="text-sm font-bold">Restaurant not found</p>
+        <Link href={demoHref("/sifarish")} className="mt-3 text-sm font-bold text-[#1ba672]">
+          Back to Sifarish
         </Link>
-      </main>
+      </div>
     );
   }
+
+  const activeDateIdx = Math.max(0, availableDates.indexOf(selectedDate));
+  const firstMonthLabel = availableDates[0]
+    ? formatDateTile(availableDates[0], 0).month
+    : "Dec";
+  const summaryDateInfo = selectedDate
+    ? formatDateTile(selectedDate, activeDateIdx)
+    : null;
 
   const handleConfirmBooking = async () => {
     if (!selectedSlot || submitting) return;
@@ -130,7 +154,7 @@ function BookContent() {
       displayTime: selectedSlot.slot.displayTime,
       dateStr: selectedSlot.slot.dateStr ?? selectedDate,
       guestCount,
-      dealTitle: selectedSlot.deal.title ?? "Free Table Reservation",
+      dealTitle: selectedSlot.deal.title ?? "Standard table booking",
       liveBooking,
       pointsRedeemed,
       discountRupees,
@@ -142,82 +166,226 @@ function BookContent() {
 
     addBooking(booking);
     setSubmitting(false);
-    setConfirmOpen(false);
     router.push(demoHref(`/booking/${booking.orderId}`));
   };
 
-  return (
-    <main className="min-h-full bg-surface pb-28">
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-white px-4 py-3">
-        <Link
-          href={demoHref(`/restaurant/${restaurant.id}`)}
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-ink"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {restaurant.name}
-        </Link>
-        <span
-          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-            simulatedSlots
-              ? "bg-surface text-muted border border-line"
-              : "bg-emerald-50 text-emerald-700"
-          }`}
-        >
-          {loading ? "Loading..." : simulatedSlots ? "Simulated" : "Live MCP"}
-        </span>
-      </div>
+  /* ── STEP 2: Summary screen matching Media (38).jpg ── */
+  if (step === "summary" && selectedSlot) {
+    return (
+      <div className="relative flex h-full flex-col bg-[#0d0f12] text-white">
+        <header className="flex items-center gap-3 px-4 pt-4 pb-3">
+          <button
+            type="button"
+            aria-label="Back to slots"
+            onClick={() => setStep("select")}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-white hover:bg-white/10"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <div>
+            <h1 className="text-[15.5px] font-extrabold leading-tight">
+              {restaurant.name}
+            </h1>
+            <p className="text-[11.5px] text-white/60">
+              {restaurant.area}, Vellore
+            </p>
+          </div>
+        </header>
 
-      <div className="space-y-4 p-4">
-        {/* Guest Count Stepper */}
-        <section className="rounded-2xl border border-line bg-white p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-swiggy-soft text-swiggy">
-                <Users className="h-4 w-4" />
-              </span>
-              <div>
-                <h2 className="text-sm font-extrabold text-ink">Guests</h2>
-                <p className="text-xs font-medium text-muted">
-                  {guestCount === 1 ? "Just me" : `${guestCount} people`}
+        <div className="flex-1 space-y-4 overflow-y-auto px-4 pt-2 pb-28 no-scrollbar">
+          {/* 3-Column Summary Card matching Media (38).jpg */}
+          <div className="overflow-hidden rounded-[22px] border border-white/10 bg-[#181b20]">
+            <div className="p-4">
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <p className="text-[15px] font-extrabold text-white">
+                    {summaryDateInfo?.day ?? "Today"}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-white/65">
+                    {summaryDateInfo?.full ?? selectedDate}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[15px] font-extrabold text-white">
+                    {selectedSlot.slot.slotGroupName}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-white/65">
+                    {selectedSlot.slot.displayTime}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[15px] font-extrabold text-white">
+                    for {guestCount}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-white/65">
+                    {guestCount === 1 ? "guest" : "guests"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 border-t border-white/10 pt-3">
+                <p className="text-[13.5px] font-extrabold text-white">
+                  {restaurant.name}
+                </p>
+                <p className="text-[11.5px] text-white/60">
+                  {restaurant.locality}, Vellore
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-label="Decrease guests"
-                disabled={guestCount <= 1}
-                onClick={() => setGuestCount((g) => Math.max(1, g - 1))}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface text-ink disabled:opacity-40"
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <span className="w-7 text-center text-sm font-extrabold text-ink">
-                {guestCount}
+            <div className="flex items-center justify-between bg-[#1ba672]/15 px-4 py-2.5 text-[11.5px] font-bold text-[#4ade80]">
+              <span>
+                {liveBooking && restaurant.mcpId
+                  ? "Live Swiggy Dineout MCP booking"
+                  : "Standard table booking · Cover charge FREE"}
               </span>
-              <button
-                type="button"
-                aria-label="Increase guests"
-                disabled={guestCount >= 20}
-                onClick={() => setGuestCount((g) => Math.min(20, g + 1))}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface text-ink disabled:opacity-40"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
             </div>
+          </div>
+
+          {/* Sifarish Points Redeem Toggle */}
+          <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#181b20] p-4">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#fde047]/15 text-[#fde047]">
+                <Coins className="h-4.5 w-4.5" />
+              </span>
+              <div>
+                <p className="text-[13px] font-bold text-white">
+                  Use {REDEEM_BLOCK_POINTS} Sifarish points
+                </p>
+                <p className="text-[11px] text-white/60">
+                  {redeemEligible
+                    ? `₹${REDEEM_BLOCK_RUPEES} off bill (${balance} pts available)`
+                    : `Need ${REDEEM_BLOCK_POINTS} pts (${balance} pts available)`}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={!redeemEligible}
+              onClick={() => setUsePoints((v) => !v)}
+              aria-pressed={usePoints}
+              className={`flex h-7 w-7 items-center justify-center rounded-lg border transition-colors disabled:opacity-40 ${
+                usePoints
+                  ? "border-[#1ba672] bg-[#1ba672] text-white"
+                  : "border-white/25 bg-[#111418] text-transparent"
+              }`}
+            >
+              <Check className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Collapsible Restaurant Terms */}
+          <button
+            type="button"
+            onClick={() => setTermsOpen((v) => !v)}
+            className="flex w-full items-center justify-between border-y border-white/10 py-3.5 text-left text-[13px] font-bold text-white"
+          >
+            <span>Restaurant terms &amp; conditions</span>
+            {termsOpen ? (
+              <ChevronUp className="h-4 w-4 text-white/70" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-white/70" />
+            )}
+          </button>
+          {termsOpen && (
+            <ul className="list-disc space-y-1.5 pl-5 text-[11.5px] leading-relaxed text-white/65">
+              <li>Please arrive within 15 minutes of your booked slot.</li>
+              <li>Offer applies when paying via Swiggy Dineout at the venue.</li>
+              <li>Free cancellation available anytime before arrival.</li>
+            </ul>
+          )}
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 border-t border-white/10 bg-[#0d0f12] p-4">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={handleConfirmBooking}
+            className="w-full rounded-2xl bg-[#1ba672] py-3.5 text-[14.5px] font-extrabold text-white transition-colors hover:bg-[#159363] disabled:opacity-70"
+          >
+            {submitting ? "Booking table..." : "Book your table for Free"}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── STEP 1: Guests, Date, 4-col Slots matching Media (36–37).jpg ── */
+  return (
+    <div className="relative flex h-full flex-col bg-[#0d0f12] text-white">
+      <header className="shrink-0 bg-[#0d0f12] px-4 pt-3 pb-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              aria-label="Back"
+              onClick={() => router.back()}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/10"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="truncate text-[16px] font-black leading-tight">
+                Book table
+              </h1>
+              <p className="truncate text-[11.5px] text-white/60">
+                {restaurant.name}
+              </p>
+            </div>
+          </div>
+          <span
+            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+              simulatedSlots
+                ? "bg-white/10 text-white/70"
+                : "bg-[#1ba672]/20 text-[#4ade80]"
+            }`}
+          >
+            {loading ? "Loading..." : simulatedSlots ? "Fixture" : "Live MCP"}
+          </span>
+        </div>
+        <div className="mt-2.5 rounded-xl bg-[#1ba672]/12 px-3 py-2 text-center text-[11px] font-bold text-[#4ade80]">
+          Get instant confirmation · Earn +10 Sifarish pts after visit
+        </div>
+      </header>
+
+      <div className="flex-1 space-y-5 overflow-y-auto px-4 pt-3 pb-28 no-scrollbar">
+        {/* Horizontal Guest Selector Pills matching Media (36).jpg */}
+        <section>
+          <h2 className="text-[14px] font-extrabold text-white">
+            Number of guest(s)
+          </h2>
+          <div className="mt-2.5 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+            {GUEST_OPTIONS.map((num) => {
+              const active = guestCount === num;
+              return (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => setGuestCount(num)}
+                  className={`flex h-11 min-w-[54px] shrink-0 items-center justify-center rounded-xl border text-[13.5px] font-extrabold transition-colors ${
+                    active
+                      ? "border-white/50 bg-[#2a2f38] text-white"
+                      : "border-white/10 bg-[#181b20] text-white/75"
+                  }`}
+                >
+                  {num === 6 ? "6+" : num}
+                </button>
+              );
+            })}
           </div>
         </section>
 
-        {/* 7-Day Date Strip */}
-        <section className="space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-muted">
-            <Calendar className="h-3.5 w-3.5 text-swiggy" />
-            <span>Pick a day</span>
-          </div>
-          <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        {/* Vertical Month Label + Rounded Date Tiles matching Media (36).jpg */}
+        <section>
+          <h2 className="text-[14px] font-extrabold text-white">
+            When are you visiting?
+          </h2>
+          <div className="mt-2.5 flex items-stretch gap-2 overflow-x-auto pb-1 no-scrollbar">
+            <span className="flex shrink-0 items-center justify-center rounded-xl bg-[#181b20] px-1.5 text-[10px] font-bold tracking-wider text-white/60 [writing-mode:vertical-rl] rotate-180">
+              {firstMonthLabel}
+            </span>
             {availableDates.map((dateStr, idx) => {
-              const { day, num } = formatDateChip(dateStr);
+              const tile = formatDateTile(dateStr, idx);
               const active = dateStr === selectedDate;
               return (
                 <button
@@ -227,234 +395,154 @@ function BookContent() {
                     setSelectedDate(dateStr);
                     setSelectedSlot(null);
                   }}
-                  className={`shrink-0 rounded-2xl border px-3.5 py-2 text-center transition-colors ${
+                  className={`flex min-w-[68px] shrink-0 flex-col items-center justify-center rounded-2xl border py-2.5 transition-colors ${
                     active
-                      ? "border-swiggy bg-swiggy text-white"
-                      : "border-line bg-white text-ink"
+                      ? "border-white/50 bg-[#2a2f38] text-white"
+                      : "border-white/10 bg-[#181b20] text-white/70"
                   }`}
                 >
-                  <div className="text-[11px] font-bold">
-                    {idx === 0 ? "Today" : day}
-                  </div>
-                  <div
-                    className={`text-xs font-semibold ${
-                      active ? "text-white/90" : "text-muted"
-                    }`}
-                  >
-                    {num}
-                  </div>
+                  <span className="text-[14px] font-black">{tile.num}</span>
+                  <span className="mt-0.5 text-[10.5px] font-semibold">
+                    {tile.day}
+                  </span>
                 </button>
               );
             })}
           </div>
         </section>
 
-        {/* Slots grouped by Breakfast / Lunch / Dinner */}
+        {/* 4-Column Slot Grid matching Media (36–37).jpg */}
         {loading ? (
-          <div className="space-y-3">
-            {[1, 2].map((n) => (
-              <div key={n} className="h-28 animate-pulse rounded-2xl bg-white p-4" />
-            ))}
-          </div>
+          <div className="h-44 animate-pulse rounded-2xl bg-[#181b20]" />
         ) : (
           <div className="space-y-4">
-            {groupedSlots.map(([groupName, slots]) => (
-              <section
-                key={groupName}
-                className="rounded-2xl border border-line bg-white p-4"
-              >
-                <h3 className="text-sm font-extrabold text-ink">{groupName}</h3>
-                <div className="mt-3 space-y-2.5">
-                  {slots.map((slot) => {
-                    const freeDeals = slot.deals.filter((d) => d.isFree !== false);
-                    const paidDeals = slot.deals.filter((d) => d.isFree === false);
-                    const orderedDeals = [...freeDeals, ...paidDeals];
+            {groupedSlots.map(([groupName, slots]) => {
+              const expanded = Boolean(expandedGroups[groupName]);
+              const visibleSlots = expanded ? slots : slots.slice(0, 12);
+              const Icon = groupName.toLowerCase().includes("dinner") ? Moon : Sun;
 
-                    return (
-                      <div key={slot.slotId} className="space-y-1.5">
-                        <div className="flex flex-wrap gap-2">
-                          {orderedDeals.map((deal) => {
-                            const isFree = deal.isFree !== false;
-                            const isSelected =
-                              selectedSlot?.slot.slotId === slot.slotId &&
-                              selectedSlot?.deal.itemId === deal.itemId;
+              return (
+                <section
+                  key={groupName}
+                  className="rounded-2xl border border-white/10 bg-[#181b20] p-3.5"
+                >
+                  <div className="flex items-center gap-1.5 border-b border-white/10 pb-2.5">
+                    <Icon className="h-4 w-4 text-white/80" />
+                    <h3 className="text-[13.5px] font-extrabold text-white">
+                      {groupName}
+                    </h3>
+                  </div>
 
-                            if (!isFree) {
-                              return (
-                                <button
-                                  key={deal.itemId}
-                                  type="button"
-                                  disabled
-                                  title="Paid prebook, not in demo"
-                                  className="rounded-xl border border-dashed border-line bg-surface px-3 py-2 text-left opacity-55"
-                                >
-                                  <div className="text-xs font-bold text-ink">
-                                    {slot.displayTime}
-                                  </div>
-                                  <div className="text-[10px] font-medium text-muted">
-                                    Paid prebook, not in demo
-                                  </div>
-                                </button>
-                              );
-                            }
+                  <div className="mt-3 grid grid-cols-4 gap-2">
+                    {visibleSlots.map((slot) => {
+                      const freeDeal = slot.deals.find((d) => d.isFree !== false);
+                      const fallbackDeal = freeDeal ?? slot.deals[0];
+                      if (!fallbackDeal) return null;
+                      const isFree = Boolean(freeDeal);
+                      const isSelected =
+                        selectedSlot?.slot.slotId === slot.slotId &&
+                        selectedSlot?.deal.itemId === fallbackDeal.itemId;
 
-                            return (
-                              <button
-                                key={deal.itemId}
-                                type="button"
-                                onClick={() => setSelectedSlot({ slot, deal })}
-                                className={`rounded-xl border px-3 py-2 text-left transition-all ${
-                                  isSelected
-                                    ? "border-swiggy bg-swiggy-soft ring-2 ring-swiggy/25"
-                                    : "border-line bg-white hover:border-swiggy/50"
-                                }`}
-                              >
-                                <div className="text-xs font-extrabold text-ink">
-                                  {slot.displayTime}
-                                </div>
-                                <div className="text-[10px] font-bold text-swiggy">
-                                  {deal.discountPercentage
-                                    ? `${deal.discountPercentage}% off · Free`
-                                    : "Free booking"}
-                                </div>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
+                      return (
+                        <button
+                          key={slot.slotId}
+                          type="button"
+                          disabled={!isFree}
+                          onClick={() =>
+                            setSelectedSlot({ slot, deal: fallbackDeal })
+                          }
+                          className={`flex flex-col items-center justify-center rounded-xl border py-2.5 text-[10.5px] font-bold transition-all disabled:opacity-35 ${
+                            isSelected
+                              ? "border-white/60 bg-[#2e343e] text-white shadow-sm"
+                              : "border-white/10 bg-[#111418] text-white/80 hover:border-white/25"
+                          }`}
+                        >
+                          <span>{slot.displayTime}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {slots.length > 12 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedGroups((prev) => ({
+                          ...prev,
+                          [groupName]: !expanded,
+                        }))
+                      }
+                      className="mt-3 flex w-full items-center justify-center gap-1 text-[11.5px] font-bold text-[#1ba672]"
+                    >
+                      <span>{expanded ? "Show fewer" : "View all slots"}</span>
+                      {expanded ? (
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  )}
+                </section>
+              );
+            })}
           </div>
+        )}
+
+        {/* Booking Option Radio Card matching Media (37).jpg */}
+        {selectedSlot && (
+          <section className="space-y-2.5">
+            <h2 className="text-[14px] font-extrabold text-white">
+              Booking option for {selectedSlot.slot.displayTime}
+            </h2>
+            <div className="rounded-2xl border border-white/10 bg-[#181b20] p-4">
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-white/55">
+                Regular Offer
+              </p>
+              <div className="mt-2.5 flex items-center gap-3">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-[#1ba672]">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#1ba672]" />
+                </span>
+                <div>
+                  <p className="text-[13.5px] font-extrabold text-white">
+                    Standard table booking
+                  </p>
+                  <p className="text-[11.5px] text-white/65">
+                    Cover charge: <span className="font-bold text-[#4ade80]">FREE</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+            <p className="text-[10.5px] text-white/50">
+              Coupons &amp; additional offers available during bill payment.
+            </p>
+          </section>
         )}
       </div>
 
-      {/* Bottom Continue CTA */}
-      <div className="sticky bottom-0 z-20 border-t border-line bg-white p-4">
+      {/* Bottom Sticky Emerald CTA */}
+      <div className="absolute inset-x-0 bottom-0 border-t border-white/10 bg-[#0d0f12] p-4">
         <button
           type="button"
           disabled={!selectedSlot}
-          onClick={() => setConfirmOpen(true)}
-          className="w-full rounded-2xl bg-swiggy py-3.5 text-sm font-bold text-white transition-colors hover:bg-swiggy-hover disabled:bg-[#d6d0ca]"
+          onClick={() => setStep("summary")}
+          className="w-full rounded-2xl bg-[#1ba672] py-3.5 text-[14.5px] font-extrabold text-white transition-colors hover:bg-[#159363] disabled:bg-[#252a32] disabled:text-white/40"
         >
-          {selectedSlot
-            ? `Review ${selectedSlot.slot.displayTime} · ${guestCount === 1 ? "Just me" : `${guestCount} guests`}`
-            : "Select a free time slot"}
+          {selectedSlot ? "Proceed to book" : "Select a time slot"}
         </button>
       </div>
-
-      {/* Confirm Sheet */}
-      <AnimatePresence>
-        {confirmOpen && selectedSlot && (
-          <div className="fixed inset-0 z-50 flex items-end justify-center md:absolute">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => !submitting && setConfirmOpen(false)}
-              className="absolute inset-0 bg-ink/45 backdrop-blur-[2px]"
-            />
-            <motion.div
-              initial={{ y: 60, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 60, opacity: 0 }}
-              className="relative z-10 w-full max-w-[390px] rounded-t-3xl bg-white p-6 shadow-2xl md:rounded-3xl"
-            >
-              <span className="rounded-full bg-swiggy-soft px-2.5 py-0.5 text-[11px] font-bold text-swiggy">
-                {liveBooking && restaurant.mcpId ? "Live Swiggy Dineout" : "Simulated Booking"}
-              </span>
-              <h2 className="mt-2 text-lg font-extrabold text-ink">
-                Confirm your table
-              </h2>
-
-              <div className="mt-3 space-y-2 rounded-2xl border border-line bg-surface p-3.5 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-muted">Restaurant</span>
-                  <span className="font-bold text-ink">{restaurant.name}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted">When</span>
-                  <span className="font-bold text-ink">
-                    {selectedSlot.slot.dateStr} · {selectedSlot.slot.displayTime}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted">Guests</span>
-                  <span className="font-bold text-ink">
-                    {guestCount === 1 ? "Just me (1)" : `${guestCount} guests`}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted">Offer</span>
-                  <span className="font-bold text-swiggy">
-                    {selectedSlot.deal.title ?? "Free reservation"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Points Redemption Toggle */}
-              <div className="mt-3 rounded-2xl border border-line bg-white p-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Coins className="h-4 w-4 text-swiggy" />
-                    <div>
-                      <p className="text-xs font-bold text-ink">
-                        Use {REDEEM_BLOCK_POINTS} Sifarish points
-                      </p>
-                      <p className="text-[11px] text-muted">
-                        {redeemEligible
-                          ? `₹${REDEEM_BLOCK_RUPEES} off bill (simulated · you have ${balance} pts)`
-                          : `Need ${REDEEM_BLOCK_POINTS} pts (you have ${balance} pts)`}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={!redeemEligible}
-                    onClick={() => setUsePoints((v) => !v)}
-                    aria-pressed={usePoints}
-                    className={`flex h-7 w-7 items-center justify-center rounded-lg border transition-colors disabled:opacity-40 ${
-                      usePoints
-                        ? "border-swiggy bg-swiggy text-white"
-                        : "border-line bg-surface text-transparent"
-                    }`}
-                  >
-                    <Check className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-5 flex gap-2.5">
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => setConfirmOpen(false)}
-                  className="rounded-2xl border border-line px-4 py-3.5 text-sm font-bold text-ink"
-                >
-                  Back
-                </button>
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={handleConfirmBooking}
-                  className="flex-1 rounded-2xl bg-swiggy py-3.5 text-sm font-bold text-white transition-colors hover:bg-swiggy-hover disabled:opacity-70"
-                >
-                  {submitting ? "Booking..." : "Confirm booking"}
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-    </main>
+    </div>
   );
 }
 
 export default function BookPage() {
   return (
-    <Suspense fallback={<div className="p-4 text-sm text-muted">Loading slots...</div>}>
+    <Suspense
+      fallback={
+        <div className="flex h-full items-center justify-center bg-[#0d0f12] text-sm text-white/60">
+          Loading slots...
+        </div>
+      }
+    >
       <BookContent />
     </Suspense>
   );

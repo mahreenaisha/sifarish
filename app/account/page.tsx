@@ -20,7 +20,9 @@ import {
   Wallet,
 } from "lucide-react";
 import { GroupedCard } from "@/components/swiggy/GroupedCardList";
+import { UserAvatar } from "@/components/swiggy/UserAvatar";
 import { getUserById } from "@/lib/data";
+import { resolveUserProfile } from "@/lib/feed";
 import { useSifarishStore } from "@/lib/store";
 import { useHydrated } from "@/lib/useHydrated";
 
@@ -34,8 +36,11 @@ const QUICK_TILES = [
 export default function AccountPage() {
   const router = useRouter();
   const hydrated = useHydrated();
-  const { currentUserId, studentRewardsVerified } = useSifarishStore();
-  const user = getUserById(hydrated ? currentUserId : "me");
+  const { currentUserId, studentRewardsVerified, profileOverrides } = useSifarishStore();
+  const user = resolveUserProfile(
+    getUserById(hydrated ? currentUserId : "me"),
+    hydrated ? profileOverrides[currentUserId] : undefined
+  );
   const isVerified = hydrated && studentRewardsVerified;
 
   const menuRows = [
@@ -89,16 +94,23 @@ export default function AccountPage() {
             </div>
           </div>
 
-          <div className="mt-5">
-            <h1 className="text-[21px] font-black tracking-tight">
-              {user?.name ?? "Aanya"}
-            </h1>
-            <p className="mt-0.5 text-[11.5px] font-medium text-white/85">
-              +91 · 98••• •••81
-            </p>
-            <p className="text-[11.5px] font-medium text-white/85">
-              {user?.handle ? `${user.handle.slice(1)}@vitstudent.ac.in` : "aanya@vitstudent.ac.in"}
-            </p>
+          <div className="mt-5 flex items-center gap-3.5">
+            <UserAvatar
+              user={user}
+              size="lg"
+              className="border-2 border-white/60 shadow-sm"
+            />
+            <div className="min-w-0">
+              <h1 className="truncate text-[21px] font-black tracking-tight">
+                {user?.name ?? "Aanya"}
+              </h1>
+              <p className="mt-0.5 text-[11.5px] font-medium text-white/85">
+                +91 · 98••• •••81
+              </p>
+              <p className="truncate text-[11.5px] font-medium text-white/85">
+                {user?.handle ? `${user.handle.slice(1)}@vitstudent.ac.in` : "aanya@vitstudent.ac.in"}
+              </p>
+            </div>
           </div>
         </header>
 

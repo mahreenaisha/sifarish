@@ -1,22 +1,36 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
   Check,
   Coins,
   Globe,
+  Grid3x3,
   Link2,
   Lock,
   LogOut,
+  Pencil,
   RotateCcw,
   Search,
+  Settings,
+  Share2,
+  ShoppingBag,
+  Star,
   UserMinus,
   UserPlus,
+  Users,
+  Utensils,
   X,
 } from "lucide-react";
-import { USERS, getUserById } from "@/lib/data";
+import { EditProfileSheet } from "@/components/EditProfileSheet";
+import { UserAvatar } from "@/components/swiggy/UserAvatar";
+import { USERS, getRestaurantById, getUserById } from "@/lib/data";
+import { resolveUserProfile } from "@/lib/feed";
+import { useDemoHref } from "@/lib/nav";
 import {
   WEEKLY_RATING_CAP,
   countEarnedRatingsInWeek,
@@ -26,23 +40,28 @@ import {
 import { useSifarishStore } from "@/lib/store";
 import { useHydrated } from "@/lib/useHydrated";
 
-type ProfileTab = "friends" | "requests" | "points";
+type ProfileTab = "picks" | "friends" | "requests" | "points";
 
 function SifarishProfileContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const hydrated = useHydrated();
+  const demoHref = useDemoHref();
 
   const initialTabParam = searchParams.get("tab");
   const [tab, setTab] = useState<ProfileTab>(
-    initialTabParam === "requests" || initialTabParam === "points"
+    initialTabParam === "friends" ||
+      initialTabParam === "requests" ||
+      initialTabParam === "points"
       ? initialTabParam
-      : "friends"
+      : "picks"
   );
   const [query, setQuery] = useState("");
+  const [editOpen, setEditOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [mcpConnected, setMcpConnected] = useState(false);
   const [mcpChecking, setMcpChecking] = useState(true);
-  const [resetToast, setResetToast] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
 
   const {
     currentUserId,
@@ -50,12 +69,16 @@ function SifarishProfileContent() {
     friendIds,
     incomingRequests,
     sentRequests,
+    profileOverrides,
+    myRatings,
     pointsLedger,
     setPrivacy,
+    updateProfile,
     acceptFriendRequest,
     declineFriendRequest,
     removeFriend,
     sendFriendRequest,
+    toggleRatingShared,
     resetDemo,
   } = useSifarishStore();
 
@@ -64,8 +87,7 @@ function SifarishProfileContent() {
     fetch("/api/auth/status")
       .then((r) => r.json())
       .then((json: { connected?: boolean }) => {
-        if (!active) return;
-        setMcpConnected(Boolean(json.connected));
+        if (active) setMcpConnected(Boolean(json.connected));
       })
       .catch(() => {
         if (active) setMcpConnected(false);
@@ -78,21 +100,40 @@ function SifarishProfileContent() {
     };
   }, []);
 
-  const me = getUserById(hydrated ? currentUserId : "me");
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2000);
+  };
+
+  const me = resolveUserProfile(
+    getUserById(hydrated ? currentUserId : "me"),
+    hydrated ? profileOverrides[currentUserId] : undefined
+  );
+
+  const myPicks = useMemo(() => {
+    if (!hydrated) return [];
+    return myRatings
+      .filter((r) => r.userId === currentUserId)
+      .map((r) => ({ visit: r, restaurant: getRestaurantById(r.restaurantId) }))
+      .filter((x): x is { visit: typeof myRatings[number]; restaurant: NonNullable<ReturnType<typeof getRestaurantById>> } =>
+        Boolean(x.restaurant)
+      );
+  }, [hydrated, myRatings, currentUserId]);
+
   const activeFriends = useMemo(
     () =>
       (hydrated ? friendIds : [])
-        .map((id) => getUserById(id))
+        .map((id) => resolveUserProfile(getUserById(id), profileOverrides[id]))
         .filter((u): u is NonNullable<typeof u> => Boolean(u)),
-    [hydrated, friendIds]
+    [hydrated, friendIds, profileOverrides]
   );
 
   const pendingUsers = useMemo(
     () =>
       (hydrated ? incomingRequests : [])
-        .map((id) => getUserById(id))
+        .map((id) => resolveUserProfile(getUserById(id), profileOverrides[id]))
         .filter((u): u is NonNullable<typeof u> => Boolean(u)),
-    [hydrated, incomingRequests]
+    [hydrated, incomingRequests, profileOverrides]
   );
 
   const suggestions = useMemo(() => {
@@ -104,7 +145,7 @@ function SifarishProfileContent() {
       if (!q) return true;
       return (
         u.name.toLowerCase().includes(q) ||
-        (u.handle ?? "").toLowerCase().includes(q) ||
+        u.handle.toLowerCase().includes(q) ||
         (u.branch ?? "").toLowerCase().includes(q)
       );
     });
@@ -118,169 +159,317 @@ function SifarishProfileContent() {
   const handleDisconnect = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     setMcpConnected(false);
-  };
-
-  const handleReset = () => {
-    resetDemo();
-    setResetToast(true);
-    setTimeout(() => setResetToast(false), 2000);
+    showToast("Swiggy MCP disconnected");
   };
 
   return (
-    <div className="flex h-full flex-col bg-[#f5f6f8]">
+    <div className="relative flex h-full flex-col bg-white">
       <div className="flex-1 overflow-y-auto pb-8 no-scrollbar">
-        {/* Header matching Sifarish purple-to-coral palette */}
-        <header
-          style={{
-            background:
-              "linear-gradient(160deg, #2b135f 0%, #6e2170 55%, #d64e5a 100%)",
-          }}
-          className="px-4 pt-3 pb-5 text-white"
-        >
-          <div className="flex items-center justify-between">
+        {/* Clean Instagram-style Top Bar */}
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-divider bg-white/95 px-3.5 py-2.5 backdrop-blur-md">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               aria-label="Back to Sifarish"
               onClick={() => router.back()}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-white hover:bg-white/10"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
-            <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10.5px] font-bold">
-              VIT Vellore
+            <span className="truncate text-[15px] font-black tracking-tight text-ink">
+              {me?.handle ?? "@aanya.vit"}
+            </span>
+            <span
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-extrabold ${
+                privacy === "public"
+                  ? "bg-mint-soft text-action-green"
+                  : "bg-[#faf5fc] text-[#6e2170]"
+              }`}
+            >
+              {privacy === "public" ? (
+                <Globe className="h-2.5 w-2.5" />
+              ) : (
+                <Lock className="h-2.5 w-2.5" />
+              )}
+              {privacy === "public" ? "Public" : "Private"}
             </span>
           </div>
 
-          <div className="mt-3 flex items-center gap-3">
-            <span
-              style={{ backgroundColor: me?.avatarColor ?? "#fc8019" }}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-white/60 text-sm font-black text-white shadow"
+          <button
+            type="button"
+            aria-label="Profile settings"
+            onClick={() => setSettingsOpen(true)}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-ink hover:bg-surface"
+          >
+            <Settings className="h-4.5 w-4.5" />
+          </button>
+        </header>
+
+        {toast && (
+          <div className="mx-4 mt-3 rounded-xl bg-ink px-3.5 py-2 text-center text-xs font-bold text-white shadow">
+            {toast}
+          </div>
+        )}
+
+        {/* Instagram-style Profile Hero */}
+        <section className="px-4 pt-4 pb-3">
+          <div className="flex items-center gap-5">
+            <button
+              type="button"
+              onClick={() => setEditOpen(true)}
+              aria-label="Edit profile photo"
+              className="relative shrink-0"
             >
-              {me?.initials ?? "AA"}
-            </span>
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate text-[18px] font-black leading-tight">
-                {me?.name ?? "Aanya"}
-              </h1>
-              <p className="truncate text-[11.5px] text-white/85">
-                {me?.handle ?? "@aanya"} · {me?.branch ?? "CSE"}
-              </p>
+              <div
+                style={{
+                  background:
+                    "linear-gradient(135deg, #2b135f 0%, #6e2170 55%, #d64e5a 100%)",
+                }}
+                className="rounded-full p-[2.5px]"
+              >
+                <UserAvatar
+                  user={me}
+                  size="xl"
+                  className="border-2 border-white"
+                />
+              </div>
+              <span className="absolute right-0 bottom-0 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#6e2170] text-white shadow-sm">
+                <Pencil className="h-3 w-3" />
+              </span>
+            </button>
+
+            <div className="grid flex-1 grid-cols-3 text-center">
+              <button type="button" onClick={() => setTab("picks")}>
+                <p className="text-[18px] font-black leading-none text-ink">
+                  {myPicks.length}
+                </p>
+                <p className="mt-1 text-[11px] font-semibold text-muted">
+                  Picks
+                </p>
+              </button>
+              <button type="button" onClick={() => setTab("friends")}>
+                <p className="text-[18px] font-black leading-none text-ink">
+                  {activeFriends.length}
+                </p>
+                <p className="mt-1 text-[11px] font-semibold text-muted">
+                  Friends
+                </p>
+              </button>
+              <button type="button" onClick={() => setTab("points")}>
+                <p className="text-[18px] font-black leading-none text-ink">
+                  {balance}
+                </p>
+                <p className="mt-1 text-[11px] font-semibold text-muted">
+                  Points
+                </p>
+              </button>
             </div>
           </div>
 
-          {/* Instagram-style Public / Private Account Toggle */}
-          <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-2xl bg-black/25 p-1">
+          {/* Name, VIT chip & Bio */}
+          <div className="mt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-[15.5px] font-extrabold text-ink">
+                {me?.name ?? "Aanya"}
+              </h1>
+              <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-bold text-ink-soft">
+                VIT Vellore{me?.branch ? ` · ${me.branch}` : ""}
+              </span>
+            </div>
+            <p className="mt-1 text-[12.5px] leading-snug text-ink-soft">
+              {me?.bio || "No bio yet — tap Edit profile to add one."}
+            </p>
+          </div>
+
+          {/* Balanced Action Buttons */}
+          <div className="mt-3.5 grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => setPrivacy("private")}
-              className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-[11.5px] font-extrabold transition-all ${
-                privacy === "private"
-                  ? "bg-white text-ink shadow-sm"
-                  : "text-white/85 hover:text-white"
-              }`}
+              onClick={() => setEditOpen(true)}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#f2f3f5] py-2.5 text-[12.5px] font-extrabold text-ink transition-colors hover:bg-[#e7e9ee]"
             >
-              <Lock className="h-3.5 w-3.5" />
-              Private
+              <Pencil className="h-3.5 w-3.5" />
+              Edit profile
             </button>
             <button
               type="button"
-              onClick={() => setPrivacy("public")}
-              className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-[11.5px] font-extrabold transition-all ${
-                privacy === "public"
-                  ? "bg-white text-ink shadow-sm"
-                  : "text-white/85 hover:text-white"
-              }`}
+              onClick={() => showToast(`Copied ${me?.handle ?? "@aanya.vit"} link`)}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#f2f3f5] py-2.5 text-[12.5px] font-extrabold text-ink transition-colors hover:bg-[#e7e9ee]"
             >
-              <Globe className="h-3.5 w-3.5" />
-              Public
+              <Share2 className="h-3.5 w-3.5" />
+              Share profile
             </button>
           </div>
-          <p className="mt-1.5 text-center text-[10.5px] font-medium text-white/85">
-            {privacy === "private"
-              ? "Private · only accepted friends see your shared visits"
-              : "Public · all verified VIT Vellore students see your shared visits"}
-          </p>
-        </header>
+        </section>
 
-        {/* Sub-tabs: Friends | Requests | Privacy & Points */}
-        <div className="sticky top-0 z-10 flex border-b border-line bg-white px-2">
+        {/* Clean 4-Tab Bar */}
+        <div className="sticky top-[52px] z-10 flex border-y border-divider bg-white">
           {(
             [
-              { id: "friends", label: `Friends (${activeFriends.length})` },
+              { id: "picks", label: "Picks", icon: Grid3x3 },
+              { id: "friends", label: "Friends", icon: Users },
               {
                 id: "requests",
-                label:
-                  pendingUsers.length > 0
-                    ? `Requests (${pendingUsers.length})`
-                    : "Requests",
+                label: "Requests",
+                icon: UserPlus,
+                badge: pendingUsers.length,
               },
-              { id: "points", label: "Points & Privacy" },
+              { id: "points", label: "Points", icon: Coins },
             ] as const
           ).map((item) => {
+            const Icon = item.icon;
             const active = tab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`relative flex-1 py-3 text-[11.5px] font-extrabold transition-colors ${
+                className={`relative flex flex-1 items-center justify-center gap-1 py-2.5 text-[11px] font-extrabold transition-colors ${
                   active ? "text-[#6e2170]" : "text-muted hover:text-ink"
                 }`}
               >
-                {item.label}
+                <Icon className="h-3.5 w-3.5" />
+                <span>{item.label}</span>
+                {"badge" in item && item.badge > 0 && (
+                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d64e5a] px-1 text-[9px] font-black text-white">
+                    {item.badge}
+                  </span>
+                )}
                 {active && (
-                  <span className="absolute inset-x-3 bottom-0 h-[2.5px] rounded-full bg-[#6e2170]" />
+                  <span className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-[#6e2170]" />
                 )}
               </button>
             );
           })}
         </div>
 
-        <div className="space-y-4 p-4">
-          {resetToast && (
-            <div className="rounded-2xl bg-ink px-3.5 py-2.5 text-xs font-bold text-white">
-              Demo state reset to initial seed
-            </div>
+        {/* Tab Bodies */}
+        <div className="p-4">
+          {/* PICKS TAB */}
+          {tab === "picks" && (
+            <>
+              {myPicks.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-line bg-surface p-6 text-center">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#6e2170] shadow-xs">
+                    <Utensils className="h-5 w-5" />
+                  </div>
+                  <h2 className="mt-3 text-[14px] font-extrabold text-ink">
+                    No rated picks yet
+                  </h2>
+                  <p className="mt-1 text-[11.5px] text-muted">
+                    Book a Dineout table or place an Order Online on Sifarish, then rate it to build your food grid.
+                  </p>
+                  <Link
+                    href={demoHref("/sifarish")}
+                    className="mt-4 inline-block rounded-full bg-[#6e2170] px-5 py-2 text-[11.5px] font-bold text-white"
+                  >
+                    Explore Sifarish
+                  </Link>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {myPicks.map(({ visit, restaurant }) => (
+                    <div
+                      key={visit.id}
+                      className="flex items-center gap-3 rounded-2xl border border-line bg-white p-2.5 shadow-[0_2px_8px_rgba(2,6,12,0.04)]"
+                    >
+                      <Link
+                        href={demoHref(`/restaurant/${restaurant.id}`)}
+                        className="h-16 w-16 shrink-0 overflow-hidden rounded-xl"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={restaurant.imageUrl}
+                          alt={restaurant.name}
+                          className="h-full w-full object-cover"
+                        />
+                      </Link>
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={demoHref(`/restaurant/${restaurant.id}`)}
+                          className="truncate text-[13px] font-extrabold text-ink"
+                        >
+                          {restaurant.name}
+                        </Link>
+                        <div className="mt-1 flex items-center gap-1.5 text-[10.5px]">
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-swiggy-soft px-2 py-0.5 font-extrabold text-swiggy-orange">
+                            <Star className="h-2.5 w-2.5 fill-swiggy-orange text-swiggy-orange" />
+                            {visit.rating}
+                          </span>
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-surface px-2 py-0.5 font-bold text-muted">
+                            {visit.visitType === "delivery" ? (
+                              <>
+                                <ShoppingBag className="h-2.5 w-2.5" /> Ordered
+                              </>
+                            ) : (
+                              <>
+                                <Utensils className="h-2.5 w-2.5" /> Dineout
+                              </>
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleRatingShared(restaurant.id)}
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                          visit.shared
+                            ? "bg-mint-soft text-action-green"
+                            : "bg-surface text-muted"
+                        }`}
+                      >
+                        {visit.shared ? "Shared" : "Hidden"}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
           )}
 
           {/* FRIENDS TAB */}
           {tab === "friends" && (
-            <>
-              <section className="rounded-[20px] bg-white p-3.5 shadow-[0_2px_10px_rgba(2,6,12,0.04)]">
-                <h2 className="text-[12.5px] font-extrabold text-ink">
-                  Your circle
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2">
+                <Search className="h-4 w-4 text-muted" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Find VIT classmates by name or branch..."
+                  className="w-full bg-transparent text-[12.5px] text-ink outline-none placeholder:text-muted"
+                />
+              </div>
+
+              <section>
+                <h2 className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-muted">
+                  Your circle ({activeFriends.length})
                 </h2>
                 {activeFriends.length === 0 ? (
-                  <p className="mt-2 text-xs text-muted">
-                    No friends added yet. Search classmates below.
+                  <p className="rounded-xl bg-surface p-4 text-center text-xs text-muted">
+                    No friends added yet.
                   </p>
                 ) : (
-                  <div className="mt-2.5 divide-y divide-divider">
+                  <div className="divide-y divide-divider rounded-2xl border border-line bg-white px-3">
                     {activeFriends.map((u) => (
                       <div
                         key={u.id}
-                        className="flex items-center justify-between gap-2.5 py-2.5 first:pt-1 last:pb-1"
+                        className="flex items-center justify-between gap-2.5 py-2.5"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <span
-                            style={{ backgroundColor: u.avatarColor }}
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-black text-white"
-                          >
-                            {u.initials}
-                          </span>
+                          <UserAvatar user={u} size="md" />
                           <div className="min-w-0">
                             <p className="truncate text-[13px] font-bold text-ink">
                               {u.name}
                             </p>
                             <p className="truncate text-[10.5px] text-muted">
-                              {u.handle ?? `@${u.id}`} · {u.privacy}
+                              {u.handle} · {u.branch ?? "VIT"}
                             </p>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => removeFriend(u.id)}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[10.5px] font-bold text-muted hover:text-rose-600"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-[10.5px] font-bold text-muted hover:text-rose-600"
                         >
                           <UserMinus className="h-3 w-3" />
                           Remove
@@ -291,34 +480,20 @@ function SifarishProfileContent() {
                 )}
               </section>
 
-              <section className="rounded-[20px] bg-white p-3.5 shadow-[0_2px_10px_rgba(2,6,12,0.04)]">
-                <h2 className="text-[12.5px] font-extrabold text-ink">
-                  Add VIT classmates
+              <section>
+                <h2 className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-muted">
+                  Suggested at VIT Vellore
                 </h2>
-                <div className="mt-2 flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2">
-                  <Search className="h-4 w-4 text-muted" />
-                  <input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search name, @handle, branch..."
-                    className="w-full bg-transparent text-[12.5px] text-ink outline-none placeholder:text-muted"
-                  />
-                </div>
-                <div className="mt-2 divide-y divide-divider">
+                <div className="divide-y divide-divider rounded-2xl border border-line bg-white px-3">
                   {suggestions.map((u) => {
                     const alreadySent = sentRequests.includes(u.id);
                     return (
                       <div
                         key={u.id}
-                        className="flex items-center justify-between gap-2.5 py-2.5 last:pb-1"
+                        className="flex items-center justify-between gap-2.5 py-2.5"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <span
-                            style={{ backgroundColor: u.avatarColor }}
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-black text-white"
-                          >
-                            {u.initials}
-                          </span>
+                          <UserAvatar user={u} size="md" />
                           <div className="min-w-0">
                             <p className="truncate text-[13px] font-bold text-ink">
                               {u.name}
@@ -346,44 +521,36 @@ function SifarishProfileContent() {
                   })}
                   {suggestions.length === 0 && (
                     <p className="py-3 text-center text-xs text-muted">
-                      No matching classmates found.
+                      No matching classmates.
                     </p>
                   )}
                 </div>
               </section>
-            </>
+            </div>
           )}
 
           {/* REQUESTS TAB */}
           {tab === "requests" && (
-            <section className="rounded-[20px] bg-white p-3.5 shadow-[0_2px_10px_rgba(2,6,12,0.04)]">
-              <h2 className="text-[12.5px] font-extrabold text-ink">
-                Pending requests
-              </h2>
+            <section>
               {pendingUsers.length === 0 ? (
-                <p className="mt-3 py-4 text-center text-xs text-muted">
-                  All caught up — no pending friend requests.
+                <p className="rounded-2xl bg-surface py-8 text-center text-xs font-medium text-muted">
+                  All caught up — no pending requests.
                 </p>
               ) : (
-                <div className="mt-2 divide-y divide-divider">
+                <div className="divide-y divide-divider rounded-2xl border border-line bg-white px-3">
                   {pendingUsers.map((u) => (
                     <div
                       key={u.id}
-                      className="flex items-center justify-between gap-2.5 py-3 first:pt-1 last:pb-1"
+                      className="flex items-center justify-between gap-2.5 py-3"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
-                        <span
-                          style={{ backgroundColor: u.avatarColor }}
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-black text-white"
-                        >
-                          {u.initials}
-                        </span>
+                        <UserAvatar user={u} size="md" />
                         <div className="min-w-0">
                           <p className="truncate text-[13px] font-bold text-ink">
                             {u.name}
                           </p>
                           <p className="truncate text-[10.5px] text-muted">
-                            {u.handle ?? `@${u.id}`} · {u.branch ?? "VIT"}
+                            {u.handle} · {u.branch ?? "VIT"}
                           </p>
                         </div>
                       </div>
@@ -391,17 +558,16 @@ function SifarishProfileContent() {
                         <button
                           type="button"
                           onClick={() => acceptFriendRequest(u.id)}
-                          aria-label={`Accept ${u.name}`}
                           className="inline-flex items-center gap-1 rounded-full bg-action-green px-3 py-1.5 text-[11px] font-bold text-white"
                         >
-                          <Check className="h-3.5 w-3.5" />
+                          <Check className="h-3 w-3" />
                           Accept
                         </button>
                         <button
                           type="button"
                           onClick={() => declineFriendRequest(u.id)}
                           aria-label={`Decline ${u.name}`}
-                          className="flex h-7 w-7 items-center justify-center rounded-full border border-line bg-surface text-muted hover:text-rose-600"
+                          className="flex h-7 w-7 items-center justify-center rounded-full bg-surface text-muted hover:text-rose-600"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -413,18 +579,18 @@ function SifarishProfileContent() {
             </section>
           )}
 
-          {/* POINTS & PRIVACY TAB */}
+          {/* POINTS TAB */}
           {tab === "points" && (
-            <>
+            <div className="space-y-4">
               <section
                 style={{
                   background:
                     "linear-gradient(135deg, #2b135f 0%, #6e2170 55%, #d64e5a 100%)",
                 }}
-                className="rounded-[20px] p-4 text-white shadow-md"
+                className="rounded-2xl p-4 text-white shadow-sm"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-white/85">
+                  <span className="text-[10.5px] font-bold uppercase tracking-wider text-white/85">
                     Sifarish Points
                   </span>
                   <Coins className="h-5 w-5 text-[#fde047]" />
@@ -433,11 +599,10 @@ function SifarishProfileContent() {
                   {balance}
                 </p>
                 <p className="mt-1 text-[11px] text-white/85">
-                  Redeemable on Swiggy Dineout bookings
+                  Redeem 100 pts for ₹50 off Dineout bookings
                 </p>
-
-                <div className="mt-3.5">
-                  <div className="flex items-center justify-between text-[10.5px] font-bold text-white/90">
+                <div className="mt-3">
+                  <div className="flex justify-between text-[10.5px] font-bold text-white/90">
                     <span>Weekly rating cap</span>
                     <span>
                       {weekUsed}/{WEEKLY_RATING_CAP} used
@@ -454,18 +619,18 @@ function SifarishProfileContent() {
                 </div>
               </section>
 
-              <section className="rounded-[20px] bg-white p-3.5 shadow-[0_2px_10px_rgba(2,6,12,0.04)]">
-                <h2 className="text-[12.5px] font-extrabold text-ink">
-                  Points ledger
+              <section className="rounded-2xl border border-line bg-white px-3.5 py-2">
+                <h2 className="py-2 text-[11.5px] font-extrabold uppercase tracking-wider text-muted">
+                  Recent activity
                 </h2>
-                <div className="mt-2 divide-y divide-divider">
+                <div className="divide-y divide-divider">
                   {pointsLedger.map((entry) => (
                     <div
                       key={entry.id}
-                      className="flex items-center justify-between gap-2 py-2.5 last:pb-1"
+                      className="flex items-center justify-between gap-2 py-2.5"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-[12px] font-bold text-ink">
+                        <p className="truncate text-[12.5px] font-bold text-ink">
                           {entry.restaurantName}
                         </p>
                         <p className="truncate text-[10.5px] text-muted">
@@ -483,64 +648,120 @@ function SifarishProfileContent() {
                   ))}
                 </div>
               </section>
-
-              <section className="rounded-[20px] bg-white p-3.5 shadow-[0_2px_10px_rgba(2,6,12,0.04)]">
-                <div className="flex items-start gap-2.5">
-                  <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                      mcpConnected
-                        ? "bg-mint-soft text-action-green"
-                        : "bg-swiggy-soft text-swiggy-orange"
-                    }`}
-                  >
-                    <Link2 className="h-4.5 w-4.5" />
-                  </span>
-                  <div className="flex-1">
-                    <h2 className="text-[12.5px] font-extrabold text-ink">
-                      Swiggy Dineout MCP
-                    </h2>
-                    <p className="text-[11px] text-muted">
-                      {mcpChecking
-                        ? "Checking session..."
-                        : mcpConnected
-                          ? "Connected via OAuth 2.1 PKCE"
-                          : "Using Vellore Dineout fixtures"}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-3 flex gap-2">
-                  {!mcpConnected ? (
-                    <a
-                      href="/api/auth/login?returnTo=/sifarish/profile?tab=points"
-                      className="flex-1 rounded-xl bg-swiggy-orange py-2.5 text-center text-xs font-bold text-white"
-                    >
-                      Connect Swiggy
-                    </a>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleDisconnect}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface py-2.5 text-xs font-bold text-ink"
-                    >
-                      <LogOut className="h-3.5 w-3.5" />
-                      Disconnect
-                    </button>
-                  )}
-                </div>
-              </section>
-
-              <button
-                type="button"
-                onClick={handleReset}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-line bg-white py-3 text-xs font-bold text-muted hover:text-ink"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset demo state
-              </button>
-            </>
+            </div>
           )}
         </div>
       </div>
+
+      {/* Edit Profile Sheet */}
+      {me && (
+        <EditProfileSheet
+          open={editOpen}
+          user={me}
+          privacy={privacy}
+          onClose={() => setEditOpen(false)}
+          onSave={(patch, nextPrivacy) => {
+            updateProfile(patch);
+            setPrivacy(nextPrivacy);
+            showToast("Profile updated!");
+          }}
+        />
+      )}
+
+      {/* Gear Settings Sheet (MCP connection + Reset demo) */}
+      <AnimatePresence>
+        {settingsOpen && (
+          <div className="fixed inset-0 z-50 flex items-end justify-center md:absolute">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSettingsOpen(false)}
+              className="absolute inset-0 bg-ink/45 backdrop-blur-[2px]"
+            />
+            <motion.div
+              initial={{ y: 60, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 60, opacity: 0 }}
+              className="relative z-10 w-full max-w-[390px] rounded-t-[26px] bg-white p-5 shadow-2xl"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="text-[16px] font-extrabold text-ink">
+                  Settings
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(false)}
+                  aria-label="Close settings"
+                  className="rounded-full p-1.5 text-muted hover:bg-surface"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-3">
+                <div className="rounded-2xl border border-line bg-surface p-3.5">
+                  <div className="flex items-start gap-2.5">
+                    <span
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                        mcpConnected
+                          ? "bg-mint-soft text-action-green"
+                          : "bg-swiggy-soft text-swiggy-orange"
+                      }`}
+                    >
+                      <Link2 className="h-4.5 w-4.5" />
+                    </span>
+                    <div className="flex-1">
+                      <p className="text-[12.5px] font-extrabold text-ink">
+                        Swiggy Dineout MCP
+                      </p>
+                      <p className="text-[11px] text-muted">
+                        {mcpChecking
+                          ? "Checking session..."
+                          : mcpConnected
+                            ? "Connected via OAuth 2.1 PKCE"
+                            : "Not connected — using Vellore fixtures"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    {!mcpConnected ? (
+                      <a
+                        href="/api/auth/login?returnTo=/sifarish/profile"
+                        className="flex-1 rounded-xl bg-swiggy-orange py-2.5 text-center text-xs font-bold text-white"
+                      >
+                        Connect Swiggy
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleDisconnect}
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-white py-2.5 text-xs font-bold text-ink"
+                      >
+                        <LogOut className="h-3.5 w-3.5" />
+                        Disconnect
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetDemo();
+                    setSettingsOpen(false);
+                    showToast("Demo state reset");
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-line bg-white py-3 text-xs font-bold text-muted hover:text-ink"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset demo state
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -1,10 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { Bookmark, Heart, Star, Users } from "lucide-react";
+import { Bookmark, Heart, ShoppingBag, Star, Users } from "lucide-react";
 import type { FriendRatingBadge } from "@/lib/feed";
 import type { Restaurant } from "@/lib/types";
-import { useState } from "react";
+import { UserAvatar } from "./UserAvatar";
 
 interface SifarishCardProps {
   variant: "mini-portrait" | "full-vertical";
@@ -22,14 +23,13 @@ function AvatarStack({ ratings }: { ratings: FriendRatingBadge[] }) {
   return (
     <div className="flex items-center -space-x-1.5">
       {shown.map((badge) => (
-        <span
+        <UserAvatar
           key={badge.user.id}
+          user={badge.user}
+          size="xs"
           title={`${badge.user.name} · ${badge.rating}★`}
-          style={{ backgroundColor: badge.user.avatarColor }}
-          className="inline-flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-white text-[8px] font-extrabold text-white shadow-xs"
-        >
-          {badge.user.initials}
-        </span>
+          className="border-[1.5px] border-white shadow-xs"
+        />
       ))}
     </div>
   );
@@ -214,9 +214,17 @@ export function SifarishCard({
               {restaurant.cuisine.join(" · ")} · {restaurant.costForTwo}
             </p>
           </div>
-          <span className="shrink-0 rounded-full bg-mint-soft px-2 py-0.5 text-[10px] font-extrabold text-action-green">
-            Dineout
-          </span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="rounded-full bg-mint-soft px-2 py-0.5 text-[10px] font-extrabold text-action-green">
+              Dineout
+            </span>
+            {restaurant.supportsDelivery && (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-swiggy-soft px-2 py-0.5 text-[10px] font-extrabold text-swiggy-orange">
+                <ShoppingBag className="h-2.5 w-2.5" />
+                Order
+              </span>
+            )}
+          </div>
         </div>
 
         <p className="mt-1.5 truncate text-[11.5px] font-semibold text-[#6e2170]">

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
+  ChevronRight,
   Coins,
   GraduationCap,
   Lock,
@@ -17,7 +18,9 @@ import { PrivacySheet } from "@/components/PrivacySheet";
 import { FilterChipBar } from "@/components/swiggy/FilterChipBar";
 import { SegmentedToggle } from "@/components/swiggy/SegmentedToggle";
 import { SifarishCard } from "@/components/swiggy/SifarishCard";
-import { buildCollegeFeed, buildFriendsFeed } from "@/lib/feed";
+import { UserAvatar } from "@/components/swiggy/UserAvatar";
+import { getRestaurantById, getUserById } from "@/lib/data";
+import { buildCollegeFeed, buildFriendsFeed, resolveUserProfile } from "@/lib/feed";
 import { useDemoHref } from "@/lib/nav";
 import { getPointsBalance } from "@/lib/points";
 import { useSifarishStore } from "@/lib/store";
@@ -31,12 +34,16 @@ function parseCost(costForTwo: string): number {
 
 const FILTER_CHIPS = [
   { id: "all", label: "All" },
+  { id: "delivery", label: "Order online" },
   { id: "free", label: "Free booking" },
   { id: "under600", label: "Under ₹600" },
   { id: "top", label: "4.0+" },
 ];
 
 function matchesFilter(restaurant: Restaurant, filterId: string): boolean {
+  if (filterId === "delivery") {
+    return restaurant.supportsDelivery;
+  }
   if (filterId === "free") {
     return restaurant.deals.some((d) => d.coverCharge === 0);
   }
@@ -77,6 +84,8 @@ function SifarishContent() {
     viewAsUserId,
     friendIds,
     incomingRequests,
+    profileOverrides,
+    bookings,
     myRatings,
     pointsLedger,
     verifyStudentRewards,
@@ -87,6 +96,17 @@ function SifarishContent() {
   const needsModeChoice = isVerified && hydrated && !modeChosen;
   const viewerId = viewAsUserId ?? currentUserId;
 
+  const me = resolveUserProfile(
+    getUserById(hydrated ? currentUserId : "me"),
+    hydrated ? profileOverrides[currentUserId] : undefined
+  );
+  const activeBooking = hydrated
+    ? bookings.find((b) => b.status === "confirmed")
+    : undefined;
+  const activeBookingRest = activeBooking
+    ? getRestaurantById(activeBooking.restaurantId)
+    : undefined;
+
   const friendsFeed = useMemo(
     () =>
       buildFriendsFeed({
@@ -95,8 +115,9 @@ function SifarishContent() {
         currentUserPrivacy: privacy,
         myRatings,
         acceptedFriendIds: friendIds,
+        profileOverrides,
       }),
-    [viewerId, currentUserId, privacy, myRatings, friendIds]
+    [viewerId, currentUserId, privacy, myRatings, friendIds, profileOverrides]
   );
 
   const collegeFeed = useMemo(
@@ -107,8 +128,9 @@ function SifarishContent() {
         currentUserPrivacy: privacy,
         myRatings,
         acceptedFriendIds: friendIds,
+        profileOverrides,
       }),
-    [viewerId, currentUserId, privacy, myRatings, friendIds]
+    [viewerId, currentUserId, privacy, myRatings, friendIds, profileOverrides]
   );
 
   const [manualTab, setManualTab] = useState<"friends" | "campus" | null>(null);
@@ -129,8 +151,12 @@ function SifarishContent() {
   const showGate = hydrated && !studentRewardsVerified;
 
   return (
-    <div className="flex h-full flex-col bg-white">
-      <div className="flex-1 overflow-y-auto pb-8 no-scrollbar">
+    <div className="relative flex h-full flex-col bg-white">
+      <div
+        className={`flex-1 overflow-y-auto no-scrollbar ${
+          activeBooking ? "pb-24" : "pb-8"
+        }`}
+      >
         {/* Purple-to-coral wavy header matching Student Rewards (Media 27) */}
         <header
           style={{
@@ -171,11 +197,11 @@ function SifarishContent() {
                 <Link
                   href={demoHref("/sifarish/profile")}
                   aria-label="Open Sifarish profile"
-                  className="relative flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white"
+                  className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-white/70 bg-white/15 shadow-xs"
                 >
-                  <Users className="h-4 w-4" />
+                  <UserAvatar user={me} size="sm" className="h-7 w-7" />
                   {reqCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#fde047] px-1 text-[9px] font-black text-ink">
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#fde047] px-1 text-[9px] font-black text-ink">
                       {reqCount}
                     </span>
                   )}
@@ -452,6 +478,38 @@ function SifarishContent() {
           </div>
         )}
       </div>
+
+      {/* Floating active Dineout booking strip matching Media (42).jpg */}
+      {isVerified && activeBooking && (
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20">
+          <Link
+            href={demoHref(`/booking/${activeBooking.orderId}`)}
+            className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-white/10 bg-[#181b20] px-3 py-2.5 text-white shadow-[0_8px_28px_rgba(2,6,12,0.42)]"
+          >
+            {activeBookingRest?.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={activeBookingRest.imageUrl}
+                alt={activeBooking.restaurantName}
+                className="h-10 w-10 shrink-0 rounded-xl object-cover"
+              />
+            ) : (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-base">
+                🍽️
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[11px] font-medium text-white/70">
+                {activeBooking.restaurantName}
+              </p>
+              <p className="truncate text-[12.5px] font-extrabold text-white">
+                Booked for {activeBooking.reservationDate}, {activeBooking.displayTime}
+              </p>
+            </div>
+            <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#1ba672]" />
+          </Link>
+        </div>
+      )}
 
       {/* First-time Public / Private choice right after VIT verification */}
       <PrivacySheet
