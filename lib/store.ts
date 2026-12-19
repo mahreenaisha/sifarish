@@ -53,6 +53,7 @@ export interface DeliveryOrderRecord {
   restaurantName: string;
   totalRupees: number;
   itemCount: number;
+  incognito?: boolean;
   createdAt: string;
 }
 
@@ -60,6 +61,7 @@ export interface SifarishState {
   studentRewardsVerified: boolean;
   modeChosen: boolean;
   privacy: PrivacyMode; // "private" = accepted friends only, "public" = all VIT Vellore students
+  incognitoMode: boolean; // temporary stealth toggle: hides session bookings/orders/ratings
   currentUserId: string;
   viewAsUserId: string | null;
   friendIds: string[];
@@ -75,6 +77,7 @@ export interface SifarishState {
   verifyStudentRewards: () => void;
   chooseAccountMode: (privacy: PrivacyMode) => void;
   setPrivacy: (privacy: PrivacyMode) => void;
+  setIncognitoMode: (on: boolean) => void;
   setCurrentUserId: (userId: string) => void;
   setViewAsUserId: (userId: string | null) => void;
   setLiveBooking: (live: boolean) => void;
@@ -103,6 +106,7 @@ const DEFAULT_STATE = {
   studentRewardsVerified: false,
   modeChosen: false,
   privacy: "private" as PrivacyMode,
+  incognitoMode: false,
   currentUserId: "me",
   viewAsUserId: null as string | null,
   friendIds: INITIAL_FRIENDS,
@@ -126,6 +130,8 @@ export const useSifarishStore = create<SifarishState>()(
       chooseAccountMode: (privacy) => set({ privacy, modeChosen: true }),
 
       setPrivacy: (privacy) => set({ privacy }),
+
+      setIncognitoMode: (incognitoMode) => set({ incognitoMode }),
 
       setCurrentUserId: (currentUserId) =>
         set({
@@ -251,7 +257,7 @@ export const useSifarishStore = create<SifarishState>()(
           restaurantId,
           rating,
           date: today,
-          shared,
+          shared: state.incognitoMode ? false : shared,
           visitType,
         };
 
@@ -307,6 +313,7 @@ export const useSifarishStore = create<SifarishState>()(
         studentRewardsVerified: state.studentRewardsVerified,
         modeChosen: state.modeChosen,
         privacy: state.privacy,
+        incognitoMode: state.incognitoMode,
         currentUserId: state.currentUserId,
         viewAsUserId: state.viewAsUserId,
         friendIds: state.friendIds,

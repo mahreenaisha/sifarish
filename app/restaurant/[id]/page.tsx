@@ -247,9 +247,10 @@ function RestaurantContent() {
             {friendsVisited.length > 0 ? (
               <div className="mt-2 flex gap-2 overflow-x-auto pb-0.5 no-scrollbar">
                 {friendsVisited.map((item) => (
-                  <div
+                  <Link
                     key={item.user.id}
-                    className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-[#111418] py-1 pr-2.5 pl-1"
+                    href={demoHref(`/sifarish/user/${item.user.id}`)}
+                    className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-[#111418] py-1 pr-2.5 pl-1 transition-colors hover:border-white/25"
                   >
                     <UserAvatar user={item.user} size="xs" />
                     <span className="text-[11px] font-bold text-white">
@@ -261,7 +262,7 @@ function RestaurantContent() {
                     <span className="inline-flex items-center gap-0.5 text-[11px] font-extrabold text-[#fde047]">
                       {item.rating}★
                     </span>
-                  </div>
+                  </Link>
                 ))}
               </div>
             ) : (

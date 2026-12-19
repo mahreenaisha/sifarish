@@ -455,7 +455,10 @@ function SifarishProfileContent() {
                         key={u.id}
                         className="flex items-center justify-between gap-2.5 py-2.5"
                       >
-                        <div className="flex min-w-0 items-center gap-2.5">
+                        <Link
+                          href={demoHref(`/sifarish/user/${u.id}`)}
+                          className="flex min-w-0 flex-1 items-center gap-2.5"
+                        >
                           <UserAvatar user={u} size="md" />
                           <div className="min-w-0">
                             <p className="truncate text-[13px] font-bold text-ink">
@@ -465,7 +468,7 @@ function SifarishProfileContent() {
                               {u.handle} · {u.branch ?? "VIT"}
                             </p>
                           </div>
-                        </div>
+                        </Link>
                         <button
                           type="button"
                           onClick={() => removeFriend(u.id)}
@@ -492,7 +495,10 @@ function SifarishProfileContent() {
                         key={u.id}
                         className="flex items-center justify-between gap-2.5 py-2.5"
                       >
-                        <div className="flex min-w-0 items-center gap-2.5">
+                        <Link
+                          href={demoHref(`/sifarish/user/${u.id}`)}
+                          className="flex min-w-0 flex-1 items-center gap-2.5"
+                        >
                           <UserAvatar user={u} size="md" />
                           <div className="min-w-0">
                             <p className="truncate text-[13px] font-bold text-ink">
@@ -502,7 +508,7 @@ function SifarishProfileContent() {
                               {u.branch ?? "VIT Vellore"} · {u.privacy}
                             </p>
                           </div>
-                        </div>
+                        </Link>
                         <button
                           type="button"
                           disabled={alreadySent}
@@ -543,7 +549,10 @@ function SifarishProfileContent() {
                       key={u.id}
                       className="flex items-center justify-between gap-2.5 py-3"
                     >
-                      <div className="flex min-w-0 items-center gap-2.5">
+                      <Link
+                        href={demoHref(`/sifarish/user/${u.id}`)}
+                        className="flex min-w-0 flex-1 items-center gap-2.5"
+                      >
                         <UserAvatar user={u} size="md" />
                         <div className="min-w-0">
                           <p className="truncate text-[13px] font-bold text-ink">
@@ -553,7 +562,7 @@ function SifarishProfileContent() {
                             {u.handle} · {u.branch ?? "VIT"}
                           </p>
                         </div>
-                      </div>
+                      </Link>
                       <div className="flex shrink-0 items-center gap-1.5">
                         <button
                           type="button"

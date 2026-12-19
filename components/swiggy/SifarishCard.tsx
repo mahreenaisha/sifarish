@@ -15,9 +15,17 @@ interface SifarishCardProps {
   avgFriendRating?: number;
   studentsThisMonth?: number;
   offerText?: string;
+  dark?: boolean;
+  actionBadge?: "dineout" | "delivery";
 }
 
-function AvatarStack({ ratings }: { ratings: FriendRatingBadge[] }) {
+function AvatarStack({
+  ratings,
+  dark,
+}: {
+  ratings: FriendRatingBadge[];
+  dark?: boolean;
+}) {
   const shown = ratings.slice(0, 3);
   if (shown.length === 0) return null;
   return (
@@ -28,7 +36,9 @@ function AvatarStack({ ratings }: { ratings: FriendRatingBadge[] }) {
           user={badge.user}
           size="xs"
           title={`${badge.user.name} · ${badge.rating}★`}
-          className="border-[1.5px] border-white shadow-xs"
+          className={`border-[1.5px] shadow-xs ${
+            dark ? "border-[#181b20]" : "border-white"
+          }`}
         />
       ))}
     </div>
@@ -43,13 +53,16 @@ export function SifarishCard({
   avgFriendRating,
   studentsThisMonth,
   offerText,
+  dark = false,
+  actionBadge = "dineout",
 }: SifarishCardProps) {
   const [imgErr, setImgErr] = useState(false);
 
   const primaryOffer =
     offerText ??
-    restaurant.deals[0]?.title ??
-    `${restaurant.costForTwo} · Dineout`;
+    (actionBadge === "delivery"
+      ? `${Math.max(15, Math.round(14 + restaurant.distanceKm * 6))}–${Math.max(25, Math.round(22 + restaurant.distanceKm * 7))} mins · Free delivery`
+      : restaurant.deals[0]?.title ?? `${restaurant.costForTwo} · Dineout`);
 
   const displayRating = avgFriendRating ?? restaurant.avgRating;
 
@@ -57,9 +70,15 @@ export function SifarishCard({
     return (
       <Link
         href={href}
-        className="group block w-[132px] shrink-0 overflow-hidden rounded-[18px] bg-white transition-transform active:scale-[0.98]"
+        className={`group block w-[134px] shrink-0 overflow-hidden rounded-[18px] transition-transform active:scale-[0.98] ${
+          dark ? "bg-[#0d0f12]" : "bg-white"
+        }`}
       >
-        <div className="relative h-[132px] w-full overflow-hidden rounded-[18px] bg-surface">
+        <div
+          className={`relative h-[132px] w-full overflow-hidden rounded-[18px] ${
+            dark ? "bg-[#181b20]" : "bg-surface"
+          }`}
+        >
           {!imgErr ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -69,7 +88,13 @@ export function SifarishCard({
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#3b1764]/15 via-[#832a6c]/15 to-[#e15759]/20 text-[28px]">
+            <div
+              className={`flex h-full w-full items-center justify-center text-[28px] ${
+                dark
+                  ? "bg-[#1c2026] text-white/40"
+                  : "bg-gradient-to-br from-[#3b1764]/15 via-[#832a6c]/15 to-[#e15759]/20"
+              }`}
+            >
               🍽️
             </div>
           )}
@@ -78,12 +103,22 @@ export function SifarishCard({
             className="pointer-events-none absolute inset-x-0 bottom-0 h-14"
             style={{
               background:
-                "linear-gradient(to top, rgba(2,6,12,0.82) 0%, rgba(2,6,12,0) 100%)",
+                "linear-gradient(to top, rgba(2,6,12,0.84) 0%, rgba(2,6,12,0) 100%)",
             }}
           />
 
-          <div className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[9px] font-black text-ink shadow-sm">
-            <Star className="h-2.5 w-2.5 fill-action-green text-action-green" />
+          <div
+            className={`absolute top-2 left-2 flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-black shadow-sm ${
+              dark ? "bg-[#1ba672] text-white" : "bg-white/95 text-ink"
+            }`}
+          >
+            <Star
+              className={`h-2.5 w-2.5 ${
+                dark
+                  ? "fill-white text-white"
+                  : "fill-action-green text-action-green"
+              }`}
+            />
             <span>{displayRating.toFixed(1)}</span>
           </div>
 
@@ -91,37 +126,53 @@ export function SifarishCard({
             type="button"
             aria-label="Save place"
             onClick={(e) => e.preventDefault()}
-            className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur-[2px]"
+            className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-[2px]"
           >
             <Heart className="h-3.5 w-3.5" />
           </button>
 
           <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-1">
-            <span className="truncate text-[11px] font-black text-white">
-              {primaryOffer.length > 16
-                ? primaryOffer.slice(0, 15) + "…"
+            <span className="truncate text-[10.5px] font-black text-white">
+              {primaryOffer.length > 18
+                ? primaryOffer.slice(0, 17) + "…"
                 : primaryOffer}
             </span>
           </div>
         </div>
 
         <div className="px-0.5 pt-2">
-          <p className="truncate text-[12.5px] font-extrabold leading-tight text-ink">
+          <p
+            className={`truncate text-[12.5px] font-extrabold leading-tight ${
+              dark ? "text-white" : "text-ink"
+            }`}
+          >
             {restaurant.name}
           </p>
           <div className="mt-1 flex items-center gap-1.5">
             {ratings.length > 0 ? (
               <>
-                <AvatarStack ratings={ratings} />
-                <span className="truncate text-[10.5px] font-semibold text-muted">
+                <AvatarStack ratings={ratings} dark={dark} />
+                <span
+                  className={`truncate text-[10.5px] font-semibold ${
+                    dark ? "text-white/60" : "text-muted"
+                  }`}
+                >
                   {ratings.length === 1
                     ? ratings[0].user.name
                     : `${ratings.length} friends`}
                 </span>
               </>
             ) : (
-              <span className="inline-flex items-center gap-1 truncate text-[10.5px] font-semibold text-muted">
-                <Users className="h-3 w-3 text-[#832a6c]" />
+              <span
+                className={`inline-flex items-center gap-1 truncate text-[10.5px] font-semibold ${
+                  dark ? "text-white/55" : "text-muted"
+                }`}
+              >
+                <Users
+                  className={`h-3 w-3 ${
+                    dark ? "text-[#4ade80]" : "text-swiggy-orange"
+                  }`}
+                />
                 {studentsThisMonth ?? 18}+ students
               </span>
             )}
@@ -134,9 +185,17 @@ export function SifarishCard({
   return (
     <Link
       href={href}
-      className="group block overflow-hidden rounded-[22px] bg-white shadow-[0_3px_14px_rgba(2,6,12,0.06)] transition-transform active:scale-[0.99]"
+      className={`group block overflow-hidden rounded-[22px] transition-transform active:scale-[0.99] ${
+        dark
+          ? "border border-white/10 bg-[#181b20]"
+          : "bg-white shadow-[0_3px_14px_rgba(2,6,12,0.06)]"
+      }`}
     >
-      <div className="relative h-[176px] w-full overflow-hidden bg-surface">
+      <div
+        className={`relative h-[176px] w-full overflow-hidden ${
+          dark ? "bg-[#111418]" : "bg-surface"
+        }`}
+      >
         {!imgErr ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -146,7 +205,11 @@ export function SifarishCard({
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#3b1764]/15 via-[#832a6c]/15 to-[#e15759]/20 text-[42px]">
+          <div
+            className={`flex h-full w-full items-center justify-center text-[42px] ${
+              dark ? "bg-[#1c2026]" : "bg-surface"
+            }`}
+          >
             🍽️
           </div>
         )}
@@ -155,18 +218,25 @@ export function SifarishCard({
           className="pointer-events-none absolute inset-x-0 bottom-0 h-20"
           style={{
             background:
-              "linear-gradient(to top, rgba(2,6,12,0.82) 0%, rgba(2,6,12,0) 100%)",
+              "linear-gradient(to top, rgba(2,6,12,0.84) 0%, rgba(2,6,12,0) 100%)",
           }}
         />
 
-        {/* Top-left offer/campus pill */}
+        {/* Top-left pill */}
         <div className="absolute top-3 left-3 flex items-center gap-1.5">
-          {restaurant.deals[0] && (
-            <span className="rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-black text-[#6e2170] shadow-sm">
-              {restaurant.deals[0].coverCharge === 0
-                ? "FREE BOOKING"
-                : restaurant.deals[0].title.slice(0, 18)}
+          {actionBadge === "delivery" ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-swiggy-orange px-2.5 py-1 text-[10px] font-black text-white shadow-sm">
+              <ShoppingBag className="h-2.5 w-2.5" />
+              ORDER ONLINE
             </span>
+          ) : (
+            restaurant.deals[0] && (
+              <span className="rounded-full bg-[#1ba672] px-2.5 py-1 text-[10px] font-black text-white shadow-sm">
+                {restaurant.deals[0].coverCharge === 0
+                  ? "FREE BOOKING"
+                  : restaurant.deals[0].title.slice(0, 18)}
+              </span>
+            )
           )}
           {studentsThisMonth ? (
             <span className="rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-[2px]">
@@ -179,15 +249,15 @@ export function SifarishCard({
           type="button"
           aria-label="Bookmark"
           onClick={(e) => e.preventDefault()}
-          className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-[2px]"
+          className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-[2px]"
         >
           <Bookmark className="h-4 w-4" />
         </button>
 
         {/* Bottom-left friend rating overlay */}
         {ratings.length > 0 && (
-          <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-black/60 py-1 pr-2.5 pl-1.5 text-white backdrop-blur-[4px]">
-            <AvatarStack ratings={ratings} />
+          <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-black/65 py-1 pr-2.5 pl-1.5 text-white backdrop-blur-[4px]">
+            <AvatarStack ratings={ratings} dark />
             <span className="text-[11px] font-bold">
               {ratings[0].user.name}
               {ratings.length > 1 ? ` +${ratings.length - 1}` : ""} rated{" "}
@@ -197,37 +267,51 @@ export function SifarishCard({
         )}
 
         {/* Swiggy-style bottom-right cutout notch */}
-        <div className="absolute right-0 bottom-0 flex items-center gap-1 rounded-tl-[16px] bg-white px-3 pt-2 pb-1 text-[11px] font-black text-ink">
-          <Star className="h-3.5 w-3.5 fill-action-green text-action-green" />
+        <div
+          className={`absolute right-0 bottom-0 flex items-center gap-1 rounded-tl-[16px] px-3 pt-2 pb-1 text-[11px] font-black ${
+            dark ? "bg-[#181b20] text-white" : "bg-white text-ink"
+          }`}
+        >
+          <Star
+            className={`h-3.5 w-3.5 ${
+              dark
+                ? "fill-[#4ade80] text-[#4ade80]"
+                : "fill-action-green text-action-green"
+            }`}
+          />
           <span>{restaurant.avgRating.toFixed(1)}</span>
-          <span className="text-muted">· Dineout</span>
+          <span className={dark ? "text-white/55" : "text-muted"}>
+            · {actionBadge === "delivery" ? "Delivery" : "Dineout"}
+          </span>
         </div>
       </div>
 
       <div className="px-3.5 pt-2.5 pb-3.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="truncate text-[16px] font-extrabold tracking-tight text-ink">
+            <h3
+              className={`truncate text-[16px] font-extrabold tracking-tight ${
+                dark ? "text-white" : "text-ink"
+              }`}
+            >
               {restaurant.name}
             </h3>
-            <p className="mt-0.5 truncate text-[12px] font-medium text-muted">
-              {restaurant.cuisine.join(" · ")} · {restaurant.costForTwo}
+            <p
+              className={`mt-0.5 truncate text-[12px] font-medium ${
+                dark ? "text-white/60" : "text-muted"
+              }`}
+            >
+              {restaurant.distanceKm.toFixed(1)} km · {restaurant.cuisine.join(" · ")} ·{" "}
+              {restaurant.costForTwo}
             </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <span className="rounded-full bg-mint-soft px-2 py-0.5 text-[10px] font-extrabold text-action-green">
-              Dineout
-            </span>
-            {restaurant.supportsDelivery && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-swiggy-soft px-2 py-0.5 text-[10px] font-extrabold text-swiggy-orange">
-                <ShoppingBag className="h-2.5 w-2.5" />
-                Order
-              </span>
-            )}
           </div>
         </div>
 
-        <p className="mt-1.5 truncate text-[11.5px] font-semibold text-[#6e2170]">
+        <p
+          className={`mt-1.5 truncate text-[11.5px] font-bold ${
+            dark ? "text-[#4ade80]" : "text-swiggy-orange"
+          }`}
+        >
           {primaryOffer}
         </p>
       </div>

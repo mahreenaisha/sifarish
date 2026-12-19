@@ -8,24 +8,28 @@ import {
   CheckCircle2,
   ChevronRight,
   Coins,
+  EyeOff,
   GraduationCap,
   Lock,
-  Sparkles,
-  UserPlus,
-  Users,
+  ShoppingBag,
+  UtensilsCrossed,
 } from "lucide-react";
 import { PrivacySheet } from "@/components/PrivacySheet";
-import { FilterChipBar } from "@/components/swiggy/FilterChipBar";
-import { SegmentedToggle } from "@/components/swiggy/SegmentedToggle";
 import { SifarishCard } from "@/components/swiggy/SifarishCard";
 import { UserAvatar } from "@/components/swiggy/UserAvatar";
 import { getRestaurantById, getUserById } from "@/lib/data";
-import { buildCollegeFeed, buildFriendsFeed, resolveUserProfile } from "@/lib/feed";
+import {
+  buildCollegeFeed,
+  buildFriendsFeed,
+  resolveUserProfile,
+} from "@/lib/feed";
 import { useDemoHref } from "@/lib/nav";
 import { getPointsBalance } from "@/lib/points";
 import { useSifarishStore } from "@/lib/store";
 import { useHydrated } from "@/lib/useHydrated";
 import type { Restaurant } from "@/lib/types";
+
+type SifarishMode = "dineout" | "delivery";
 
 function parseCost(costForTwo: string): number {
   const digits = costForTwo.replace(/[^0-9]/g, "");
@@ -34,16 +38,13 @@ function parseCost(costForTwo: string): number {
 
 const FILTER_CHIPS = [
   { id: "all", label: "All" },
-  { id: "delivery", label: "Order online" },
+  { id: "friends", label: "Friends only" },
   { id: "free", label: "Free booking" },
   { id: "under600", label: "Under ₹600" },
   { id: "top", label: "4.0+" },
 ];
 
 function matchesFilter(restaurant: Restaurant, filterId: string): boolean {
-  if (filterId === "delivery") {
-    return restaurant.supportsDelivery;
-  }
   if (filterId === "free") {
     return restaurant.deals.some((d) => d.coverCharge === 0);
   }
@@ -56,7 +57,7 @@ function matchesFilter(restaurant: Restaurant, filterId: string): boolean {
   return true;
 }
 
-function WavyHeaderEdge({ fill = "#ffffff" }: { fill?: string }) {
+function WavyHeaderEdge({ fill }: { fill: string }) {
   return (
     <svg
       viewBox="0 0 390 22"
@@ -80,6 +81,7 @@ function SifarishContent() {
     studentRewardsVerified,
     modeChosen,
     privacy,
+    incognitoMode,
     currentUserId,
     viewAsUserId,
     friendIds,
@@ -90,16 +92,23 @@ function SifarishContent() {
     pointsLedger,
     verifyStudentRewards,
     chooseAccountMode,
+    setIncognitoMode,
   } = useSifarishStore();
+
+  const [mode, setMode] = useState<SifarishMode>("dineout");
+  const [activeFilter, setActiveFilter] = useState<string>("all");
 
   const isVerified = hydrated && studentRewardsVerified;
   const needsModeChoice = isVerified && hydrated && !modeChosen;
+  const isIncognito = hydrated && incognitoMode;
+  const isDark = !(!isVerified) && mode === "dineout";
   const viewerId = viewAsUserId ?? currentUserId;
 
   const me = resolveUserProfile(
     getUserById(hydrated ? currentUserId : "me"),
     hydrated ? profileOverrides[currentUserId] : undefined
   );
+
   const activeBooking = hydrated
     ? bookings.find((b) => b.status === "confirmed")
     : undefined;
@@ -133,37 +142,73 @@ function SifarishContent() {
     [viewerId, currentUserId, privacy, myRatings, friendIds, profileOverrides]
   );
 
-  const [manualTab, setManualTab] = useState<"friends" | "campus" | null>(null);
-  const activeTab: "friends" | "campus" =
-    manualTab ?? (friendsFeed.length > 0 ? "friends" : "campus");
-  const [activeFilter, setActiveFilter] = useState<string>("all");
+  const modeMatches = (r: Restaurant) =>
+    mode === "delivery" ? r.supportsDelivery : true;
+
+  const circleItems = friendsFeed.filter((item) => modeMatches(item.restaurant));
+  const campusSource =
+    activeFilter === "friends"
+      ? circleItems.map((c) => ({
+          restaurant: c.restaurant,
+          ratings: c.friendRatings,
+          avgFriendRating: c.avgFriendRating,
+          studentsThisMonth: c.studentsThisMonth,
+        }))
+      : collegeFeed
+          .filter((item) => modeMatches(item.restaurant))
+          .map((c) => {
+            const friendMatch = friendsFeed.find(
+              (f) => f.restaurant.id === c.restaurant.id
+            );
+            return {
+              restaurant: c.restaurant,
+              ratings: friendMatch?.friendRatings ?? c.publicRatings,
+              avgFriendRating: friendMatch?.avgFriendRating,
+              studentsThisMonth: c.studentsThisMonth,
+            };
+          });
+
+  const listItems = campusSource.filter((item) =>
+    matchesFilter(item.restaurant, activeFilter)
+  );
 
   const balance = hydrated ? getPointsBalance(pointsLedger) : 0;
   const reqCount = hydrated ? incomingRequests.length : 0;
-
-  const filteredFriends = friendsFeed.filter((item) =>
-    matchesFilter(item.restaurant, activeFilter)
-  );
-  const filteredCampus = collegeFeed.filter((item) =>
-    matchesFilter(item.restaurant, activeFilter)
-  );
-
   const showGate = hydrated && !studentRewardsVerified;
 
+  const headerBg = isIncognito
+    ? "linear-gradient(180deg, #111317 0%, #1c2026 100%)"
+    : isDark && !showGate
+      ? "linear-gradient(180deg, #161029 0%, #1d1533 55%, #0d0f12 100%)"
+      : "linear-gradient(180deg, #2b135f 0%, #6e2170 50%, #d64e5a 100%)";
+
+  const surfaceFill = isDark && !showGate ? "#0d0f12" : "#ffffff";
+
+  const getCardHref = (restaurantId: string) =>
+    mode === "delivery"
+      ? `/restaurant-menu/${restaurantId}`
+      : demoHref(`/restaurant/${restaurantId}`);
+
+  const visibleChips =
+    mode === "delivery"
+      ? FILTER_CHIPS.filter((c) => c.id !== "free")
+      : FILTER_CHIPS;
+
   return (
-    <div className="relative flex h-full flex-col bg-white">
+    <div
+      className={`relative flex h-full flex-col transition-colors duration-200 ${
+        isDark && !showGate ? "bg-[#0d0f12] text-white" : "bg-white text-ink"
+      }`}
+    >
       <div
         className={`flex-1 overflow-y-auto no-scrollbar ${
-          activeBooking ? "pb-24" : "pb-8"
+          activeBooking && mode === "dineout" && !showGate ? "pb-24" : "pb-8"
         }`}
       >
-        {/* Purple-to-coral wavy header matching Student Rewards (Media 27) */}
+        {/* Header with single tagline, top Incognito toggle, and landing-only request bubble */}
         <header
-          style={{
-            background:
-              "linear-gradient(180deg, #2b135f 0%, #6e2170 50%, #d64e5a 100%)",
-          }}
-          className="relative px-4 pt-3 pb-7 text-white"
+          style={{ background: headerBg }}
+          className="relative px-4 pt-3 pb-7 text-white transition-colors"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
@@ -179,25 +224,43 @@ function SifarishContent() {
                 <h1 className="truncate text-[18px] font-black leading-tight tracking-tight">
                   Sifarish
                 </h1>
-                <p className="truncate text-[10.5px] font-medium text-white/85">
-                  VIT Vellore · {privacy === "public" ? "Public" : "Private"}
+                <p className="truncate text-[10px] font-medium text-white/80">
+                  VIT Vellore
                 </p>
               </div>
             </div>
 
             {isVerified && (
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5">
+                {/* Incognito session toggle right on top */}
+                <button
+                  type="button"
+                  aria-pressed={isIncognito}
+                  aria-label="Toggle Incognito mode"
+                  onClick={() => setIncognitoMode(!isIncognito)}
+                  className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[10.5px] font-extrabold transition-colors ${
+                    isIncognito
+                      ? "bg-[#fde047] text-[#111317] shadow-sm"
+                      : "bg-black/25 text-white/90 hover:bg-black/35"
+                  }`}
+                >
+                  <EyeOff className="h-3.5 w-3.5" />
+                  <span>{isIncognito ? "ON" : ""}</span>
+                </button>
+
                 <Link
                   href={demoHref("/sifarish/profile?tab=points")}
-                  className="inline-flex items-center gap-1 rounded-full bg-black/25 px-2.5 py-1 text-[11px] font-extrabold text-white backdrop-blur-[2px]"
+                  className="inline-flex h-8 items-center gap-1 rounded-full bg-black/25 px-2.5 text-[11px] font-extrabold text-white backdrop-blur-[2px]"
                 >
                   <Coins className="h-3.5 w-3.5 text-[#fde047]" />
                   <span>{balance}</span>
                 </Link>
+
+                {/* Single friend-request notification bubble lives ONLY here on /sifarish */}
                 <Link
                   href={demoHref("/sifarish/profile")}
                   aria-label="Open Sifarish profile"
-                  className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-white/70 bg-white/15 shadow-xs"
+                  className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-white/75 bg-white/15 shadow-xs"
                 >
                   <UserAvatar user={me} size="sm" className="h-7 w-7" />
                   {reqCount > 0 && (
@@ -210,24 +273,29 @@ function SifarishContent() {
             )}
           </div>
 
+          {isIncognito && (
+            <div className="mt-2.5 flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-[11px] font-bold text-[#fde047]">
+              <EyeOff className="h-3.5 w-3.5 shrink-0" />
+              <span>Incognito ON · bookings, orders &amp; ratings stay hidden</span>
+            </div>
+          )}
+
           {viewAsUserId && (
-            <div className="mt-2.5 rounded-xl bg-black/30 px-3 py-1.5 text-[11px] font-bold text-white">
+            <div className="mt-2 rounded-xl bg-black/30 px-3 py-1.5 text-[11px] font-bold text-white">
               Viewing feed as {viewAsUserId === "riya" ? "Riya" : viewAsUserId} (demo)
             </div>
           )}
 
+          {/* One standard, memorable Sifarish tagline */}
           {!showGate && (
             <div className="mt-4 pb-1">
-              <p className="text-[11px] font-semibold text-white/85">
-                Wanna see what your friends are eating?
+              <p className="text-[22px] font-black leading-tight tracking-tight text-white">
+                Word of mouth, verified.
               </p>
-              <h2 className="mt-0.5 text-[22px] font-black leading-tight tracking-tight">
-                Friends&apos; Picks
-              </h2>
             </div>
           )}
 
-          <WavyHeaderEdge fill="#ffffff" />
+          <WavyHeaderEdge fill={surfaceFill} />
         </header>
 
         {/* Student Rewards Unlock Gate (starts unverified) */}
@@ -250,20 +318,20 @@ function SifarishContent() {
               </span>
 
               <h2 className="mt-2.5 text-[20px] font-black leading-tight text-ink">
-                Unlock Sifarish for VIT Vellore
+                Word of mouth, verified.
               </h2>
               <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
-                Verify your college email to see honest star ratings from friends, browse campus picks, and earn Dineout points.
+                Verify your VIT college email to unlock trusted friend ratings, Dineout bookings, and Order Online picks.
               </p>
 
               <div className="mt-4 space-y-2 rounded-2xl bg-surface p-3 text-left text-[11.5px] font-semibold text-ink-soft">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-action-green" />
-                  <span>Instagram-style Public or Private account</span>
+                  <span>Public, Private &amp; quick Incognito browsing</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-action-green" />
-                  <span>Only verified Dineout visits show ratings</span>
+                  <span>Verified Dineout &amp; Order Online ratings</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-action-green" />
@@ -288,189 +356,190 @@ function SifarishContent() {
             </div>
           </div>
         ) : (
-          <div className="space-y-4 pt-3">
-            {/* FRIENDS | VIT CAMPUS Toggle */}
+          <div className="space-y-4 pt-2.5">
+            {/* Top Dineout (dark) | Order Online (light) Mode Switcher */}
             <div className="px-4">
-              <SegmentedToggle
-                activeId={activeTab}
-                onChange={(id) => setManualTab(id as "friends" | "campus")}
-                items={[
-                  {
-                    id: "friends",
-                    label: (
-                      <span className="inline-flex items-center gap-1.5">
-                        <Users className="h-3.5 w-3.5" />
-                        FRIENDS
-                        {friendsFeed.length > 0 && (
-                          <span className="rounded-full bg-[#6e2170]/10 px-1.5 py-[1px] text-[9.5px] font-black text-[#6e2170]">
-                            {friendsFeed.length}
-                          </span>
-                        )}
-                      </span>
-                    ),
-                  },
-                  {
-                    id: "campus",
-                    label: (
-                      <span className="inline-flex items-center gap-1.5">
-                        <Sparkles className="h-3.5 w-3.5" />
-                        VIT CAMPUS
-                      </span>
-                    ),
-                  },
-                ]}
-              />
+              <div
+                className={`grid grid-cols-2 gap-1 rounded-2xl p-1 ${
+                  isDark ? "bg-[#181b20]" : "bg-[#f2f3f5]"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("dineout");
+                    setActiveFilter("all");
+                  }}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-[12px] font-extrabold transition-all ${
+                    mode === "dineout"
+                      ? "bg-[#1ba672] text-white shadow-sm"
+                      : isDark
+                        ? "text-white/60"
+                        : "text-muted hover:text-ink"
+                  }`}
+                >
+                  <UtensilsCrossed className="h-3.5 w-3.5" />
+                  Dineout
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("delivery");
+                    setActiveFilter("all");
+                  }}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-[12px] font-extrabold transition-all ${
+                    mode === "delivery"
+                      ? "bg-swiggy-orange text-white shadow-sm"
+                      : isDark
+                        ? "text-white/60 hover:text-white"
+                        : "text-muted hover:text-ink"
+                  }`}
+                >
+                  <ShoppingBag className="h-3.5 w-3.5" />
+                  Order Online
+                </button>
+              </div>
             </div>
 
-            {/* Pending Friend Requests Nudge */}
-            {reqCount > 0 && (
-              <div className="px-4">
-                <Link
-                  href={demoHref("/sifarish/profile?tab=requests")}
-                  className="flex items-center justify-between rounded-2xl border border-[#e7d5ec] bg-[#faf5fc] px-3.5 py-2.5"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#6e2170] text-white">
-                      <UserPlus className="h-4 w-4" />
-                    </span>
-                    <div>
-                      <p className="text-[12px] font-extrabold text-ink">
-                        {reqCount} friend request{reqCount === 1 ? "" : "s"} waiting
-                      </p>
-                      <p className="text-[10.5px] text-muted">
-                        Tap to accept &amp; unlock more picks
-                      </p>
-                    </div>
-                  </div>
-                  <span className="rounded-full bg-[#6e2170] px-2.5 py-1 text-[10px] font-bold text-white">
-                    Review
-                  </span>
-                </Link>
-              </div>
-            )}
-
-            {/* Gourmet-style horizontal mini-portrait carousel */}
+            {/* Unified Circle Section -> "View all ›" opens dedicated /sifarish/trending */}
             <section>
               <div className="mb-2.5 flex items-center justify-between px-4">
-                <h3 className="text-[13px] font-extrabold text-ink">
-                  {activeTab === "friends"
-                    ? "Trending in your circle"
-                    : "Most visited at VIT"}
-                </h3>
-                <Link
-                  href={demoHref("/sifarish/profile")}
-                  className="text-[11px] font-bold text-[#6e2170]"
+                <h2
+                  className={`text-[13.5px] font-extrabold ${
+                    isDark ? "text-white" : "text-ink"
+                  }`}
                 >
-                  Manage ›
+                  Trending in your circle
+                </h2>
+                <Link
+                  href={demoHref(`/sifarish/trending?mode=${mode}&scope=circle`)}
+                  className={`text-[11.5px] font-bold ${
+                    isDark ? "text-[#4ade80]" : "text-swiggy-orange"
+                  }`}
+                >
+                  View all ›
                 </Link>
               </div>
 
-              {activeTab === "friends" && friendsFeed.length === 0 ? (
-                <div className="mx-4 rounded-2xl border border-dashed border-line bg-surface p-4 text-center">
-                  <p className="text-[13px] font-extrabold text-ink">
+              {circleItems.length === 0 ? (
+                <div
+                  className={`mx-4 rounded-2xl border border-dashed p-4 text-center ${
+                    isDark
+                      ? "border-white/15 bg-[#181b20]"
+                      : "border-line bg-surface"
+                  }`}
+                >
+                  <p
+                    className={`text-[13px] font-extrabold ${
+                      isDark ? "text-white" : "text-ink"
+                    }`}
+                  >
                     No friend picks yet
                   </p>
-                  <p className="mt-1 text-[11.5px] text-muted">
-                    Add VIT classmates or browse what the whole campus loves.
+                  <p
+                    className={`mt-1 text-[11.5px] ${
+                      isDark ? "text-white/60" : "text-muted"
+                    }`}
+                  >
+                    Add VIT classmates to see where your circle eats.
                   </p>
-                  <div className="mt-3 flex justify-center gap-2">
-                    <Link
-                      href={demoHref("/sifarish/profile?tab=friends")}
-                      className="rounded-full bg-[#6e2170] px-4 py-1.5 text-[11px] font-bold text-white"
-                    >
-                      Invite friends
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => setManualTab("campus")}
-                      className="rounded-full border border-line bg-white px-4 py-1.5 text-[11px] font-bold text-ink"
-                    >
-                      VIT Campus
-                    </button>
-                  </div>
+                  <Link
+                    href={demoHref("/sifarish/profile?tab=friends")}
+                    className={`mt-3 inline-block rounded-full px-4 py-1.5 text-[11px] font-bold text-white ${
+                      isDark ? "bg-[#1ba672]" : "bg-swiggy-orange"
+                    }`}
+                  >
+                    Add friends
+                  </Link>
                 </div>
               ) : (
                 <div className="flex gap-3 overflow-x-auto px-4 pb-1 no-scrollbar">
-                  {activeTab === "friends"
-                    ? friendsFeed.slice(0, 6).map((item) => (
-                        <SifarishCard
-                          key={item.restaurant.id}
-                          variant="mini-portrait"
-                          restaurant={item.restaurant}
-                          href={demoHref(`/restaurant/${item.restaurant.id}`)}
-                          ratings={item.friendRatings}
-                          avgFriendRating={item.avgFriendRating}
-                          studentsThisMonth={item.studentsThisMonth}
-                        />
-                      ))
-                    : collegeFeed.slice(0, 6).map((item) => (
-                        <SifarishCard
-                          key={item.restaurant.id}
-                          variant="mini-portrait"
-                          restaurant={item.restaurant}
-                          href={demoHref(`/restaurant/${item.restaurant.id}`)}
-                          ratings={item.publicRatings}
-                          studentsThisMonth={item.studentsThisMonth}
-                        />
-                      ))}
+                  {circleItems.slice(0, 6).map((item) => (
+                    <SifarishCard
+                      key={item.restaurant.id}
+                      variant="mini-portrait"
+                      restaurant={item.restaurant}
+                      href={getCardHref(item.restaurant.id)}
+                      ratings={item.friendRatings}
+                      avgFriendRating={item.avgFriendRating}
+                      studentsThisMonth={item.studentsThisMonth}
+                      dark={isDark}
+                      actionBadge={mode}
+                    />
+                  ))}
                 </div>
               )}
             </section>
 
-            {/* Filter Chips */}
-            <FilterChipBar
-              chips={FILTER_CHIPS.map((c) => ({
-                ...c,
-                active: activeFilter === c.id,
-              }))}
-              onToggle={(id) => setActiveFilter(id)}
-            />
+            {/* Filter Chips (including Friends only) */}
+            <div className="flex items-center gap-2 overflow-x-auto px-4 pb-1 no-scrollbar">
+              {visibleChips.map((chip) => {
+                const active = activeFilter === chip.id;
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => setActiveFilter(chip.id)}
+                    className={`inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-[11.5px] font-bold transition-colors ${
+                      active
+                        ? isDark
+                          ? "border-[#1ba672] bg-[#1ba672]/20 text-[#4ade80]"
+                          : "border-ink bg-[#f2f3f5] text-ink"
+                        : isDark
+                          ? "border-white/15 bg-[#181b20] text-white/75"
+                          : "border-line bg-white text-ink-soft"
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
+            </div>
 
-            {/* Full-width Notched Dineout Cards */}
+            {/* Unified VIT Vellore feed below */}
             <section className="space-y-3.5 px-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-[14px] font-extrabold text-ink">
-                  {activeTab === "friends"
-                    ? "Recommended by friends"
-                    : "Popular across VIT Vellore"}
-                </h3>
-                <span className="text-[11px] font-semibold text-muted">
-                  {(activeTab === "friends" ? filteredFriends : filteredCampus).length}{" "}
-                  spots
-                </span>
+                <h2
+                  className={`text-[14px] font-extrabold ${
+                    isDark ? "text-white" : "text-ink"
+                  }`}
+                >
+                  {activeFilter === "friends"
+                    ? "From your circle"
+                    : mode === "dineout"
+                      ? "Dineout around VIT"
+                      : "Order online near VIT"}
+                </h2>
+                <Link
+                  href={demoHref(`/sifarish/trending?mode=${mode}&scope=campus`)}
+                  className={`text-[11.5px] font-bold ${
+                    isDark ? "text-[#4ade80]" : "text-swiggy-orange"
+                  }`}
+                >
+                  View all ›
+                </Link>
               </div>
 
-              {activeTab === "friends" ? (
-                filteredFriends.length > 0 ? (
-                  filteredFriends.map((item) => (
-                    <SifarishCard
-                      key={item.restaurant.id}
-                      variant="full-vertical"
-                      restaurant={item.restaurant}
-                      href={demoHref(`/restaurant/${item.restaurant.id}`)}
-                      ratings={item.friendRatings}
-                      avgFriendRating={item.avgFriendRating}
-                      studentsThisMonth={item.studentsThisMonth}
-                    />
-                  ))
-                ) : (
-                  <p className="py-6 text-center text-xs text-muted">
-                    No spots match this filter yet.
-                  </p>
-                )
-              ) : filteredCampus.length > 0 ? (
-                filteredCampus.map((item) => (
+              {listItems.length > 0 ? (
+                listItems.map((item) => (
                   <SifarishCard
                     key={item.restaurant.id}
                     variant="full-vertical"
                     restaurant={item.restaurant}
-                    href={demoHref(`/restaurant/${item.restaurant.id}`)}
-                    ratings={item.publicRatings}
+                    href={getCardHref(item.restaurant.id)}
+                    ratings={item.ratings}
+                    avgFriendRating={item.avgFriendRating}
                     studentsThisMonth={item.studentsThisMonth}
+                    dark={isDark}
+                    actionBadge={mode}
                   />
                 ))
               ) : (
-                <p className="py-6 text-center text-xs text-muted">
+                <p
+                  className={`py-6 text-center text-xs ${
+                    isDark ? "text-white/55" : "text-muted"
+                  }`}
+                >
                   No spots match this filter yet.
                 </p>
               )}
@@ -480,11 +549,11 @@ function SifarishContent() {
       </div>
 
       {/* Floating active Dineout booking strip matching Media (42).jpg */}
-      {isVerified && activeBooking && (
+      {isVerified && mode === "dineout" && activeBooking && (
         <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20">
           <Link
             href={demoHref(`/booking/${activeBooking.orderId}`)}
-            className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-white/10 bg-[#181b20] px-3 py-2.5 text-white shadow-[0_8px_28px_rgba(2,6,12,0.42)]"
+            className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-white/10 bg-[#181b20] px-3 py-2.5 text-white shadow-[0_8px_28px_rgba(2,6,12,0.5)]"
           >
             {activeBookingRest?.imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -503,7 +572,8 @@ function SifarishContent() {
                 {activeBooking.restaurantName}
               </p>
               <p className="truncate text-[12.5px] font-extrabold text-white">
-                Booked for {activeBooking.reservationDate}, {activeBooking.displayTime}
+                Booked for {activeBooking.reservationDate},{" "}
+                {activeBooking.displayTime}
               </p>
             </div>
             <ChevronRight className="h-4.5 w-4.5 shrink-0 text-[#1ba672]" />
@@ -511,7 +581,6 @@ function SifarishContent() {
         </div>
       )}
 
-      {/* First-time Public / Private choice right after VIT verification */}
       <PrivacySheet
         open={needsModeChoice}
         initialChoice={privacy}

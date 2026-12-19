@@ -48,7 +48,7 @@ function BookContent() {
   const demoHref = useDemoHref();
 
   const restaurant = getRestaurantById(id);
-  const { pointsLedger, liveBooking, addBooking } = useSifarishStore();
+  const { pointsLedger, liveBooking, incognitoMode, addBooking } = useSifarishStore();
 
   const balance = getPointsBalance(pointsLedger);
   const redeemEligible = canRedeemPoints(balance);
@@ -164,7 +164,7 @@ function BookContent() {
       },
     });
 
-    addBooking(booking);
+    addBooking({ ...booking, incognito: incognitoMode });
     setSubmitting(false);
     router.push(demoHref(`/booking/${booking.orderId}`));
   };

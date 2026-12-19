@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, Lock, Star, Users, X } from "lucide-react";
+import { CheckCircle2, EyeOff, Lock, Star, Users, X } from "lucide-react";
 import { useSifarishStore } from "@/lib/store";
 import type { VisitType } from "@/lib/types";
 
@@ -23,16 +23,18 @@ export function RateSheet({
   onClose,
   onSubmitted,
 }: RateSheetProps) {
-  const { privacy, submitRating } = useSifarishStore();
+  const { privacy, incognitoMode, submitRating } = useSifarishStore();
   const [stars, setStars] = useState<number>(4);
-  const [shared, setShared] = useState<boolean>(true);
+  const [shared, setShared] = useState<boolean>(!incognitoMode);
+
+  const effectiveShared = incognitoMode ? false : shared;
 
   const handleSubmit = () => {
     const res = submitRating({
       restaurantId,
       restaurantName,
       rating: stars,
-      shared,
+      shared: effectiveShared,
       visitType,
     });
     onSubmitted?.({
@@ -105,28 +107,35 @@ export function RateSheet({
               })}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 rounded-2xl bg-surface p-1.5">
-              <button
-                type="button"
-                onClick={() => setShared(true)}
-                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-colors ${
-                  shared ? "bg-white text-ink shadow-sm" : "text-muted"
-                }`}
-              >
-                <Users className="h-3.5 w-3.5 text-swiggy" />
-                {privacy === "public" ? "Share on VIT" : "Share with friends"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setShared(false)}
-                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-colors ${
-                  !shared ? "bg-white text-ink shadow-sm" : "text-muted"
-                }`}
-              >
-                <Lock className="h-3.5 w-3.5 text-muted" />
-                Keep private
-              </button>
-            </div>
+            {incognitoMode ? (
+              <div className="flex items-center justify-center gap-2 rounded-2xl bg-[#181b20] px-3 py-3 text-xs font-bold text-white">
+                <EyeOff className="h-3.5 w-3.5 text-[#fde047]" />
+                <span>Incognito ON — rating stays hidden from everyone</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2 rounded-2xl bg-surface p-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShared(true)}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-colors ${
+                    shared ? "bg-white text-ink shadow-sm" : "text-muted"
+                  }`}
+                >
+                  <Users className="h-3.5 w-3.5 text-swiggy" />
+                  {privacy === "public" ? "Share on VIT" : "Share with friends"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShared(false)}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-colors ${
+                    !shared ? "bg-white text-ink shadow-sm" : "text-muted"
+                  }`}
+                >
+                  <Lock className="h-3.5 w-3.5 text-muted" />
+                  Keep private
+                </button>
+              </div>
+            )}
 
             <button
               type="button"

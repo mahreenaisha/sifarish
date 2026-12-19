@@ -114,6 +114,7 @@ export interface BookingRecord {
   simulated: boolean;
   pointsRedeemed: number;
   discountRupees: number;
+  incognito?: boolean;
   createdAt: string;
 }
 

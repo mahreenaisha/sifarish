@@ -23,7 +23,7 @@ export default function PaymentsPage() {
   const router = useRouter();
   const { cart, selectedAddress, selectedPayment, setSelectedPayment, clearCart } =
     useSwiggyStore();
-  const { recordDeliveryOrder } = useSifarishStore();
+  const { recordDeliveryOrder, incognitoMode } = useSifarishStore();
   const [paid, setPaid] = useState(false);
   const [paidRestaurantId, setPaidRestaurantId] = useState<string | null>(null);
 
@@ -45,6 +45,7 @@ export default function PaymentsPage() {
         restaurantName: totals.restaurantName,
         totalRupees: displayTotal,
         itemCount: displayCount,
+        incognito: incognitoMode,
         createdAt: new Date().toISOString(),
       });
     }
