@@ -1,14 +1,57 @@
 @import "tailwindcss";
 
 @theme {
+  /* Core brand & action tokens (extracted from Swiggy screenshots) */
   --color-swiggy: #fc8019;
   --color-swiggy-hover: #e56f0c;
-  --color-swiggy-soft: #fff4eb;
-  --color-ink: #1e1a17;
-  --color-muted: #6e655f;
-  --color-line: #ede8e4;
-  --color-surface: #faf8f6;
+  --color-swiggy-orange: #ff5200;
+  --color-swiggy-soft: #fff2eb;
+
+  --color-action-green: #1ba672;
+  --color-action-green-dark: #148a5e;
+  --color-mint-soft: #e5f6ee;
+  --color-mint-border: #bfe8d3;
+
+  /* Neutrals */
+  --color-bg: #ffffff;
+  --color-canvas: #f2f3f5;
+  --color-surface: #f7f8fa;
+  --color-line: #e5e7eb;
+  --color-divider: #eceef1;
+  --color-ink: #02060c;
+  --color-ink-soft: #3d4152;
+  --color-muted: #686b78;
+  --color-subtle: #93959f;
+
+  /* Semantic & themed headers */
+  --color-theme-festive-dark: #072617;
+  --color-theme-festive: #0f4428;
+  --color-theme-festive-light: #186238;
+  --color-theme-eatright-dark: #2a1282;
+  --color-theme-eatright: #4c23c9;
+  --color-theme-eatright-light: #6d42e2;
+  --color-theme-meals-dark: #5f1594;
+  --color-theme-meals: #9327d9;
+  --color-theme-menu: #24100b;
+  --color-theme-bolt-dark: #4f140f;
+  --color-theme-bolt: #8d3119;
+  --color-upi-teal: #0b4f47;
+  --color-scan-red: #6a0f19;
+
+  /* Dietary & bill tags */
+  --color-veg: #0f8a65;
+  --color-nonveg: #e43b4f;
+  --color-bill-bg: #f1e8fc;
+  --color-bill-text: #5b21b6;
+
+  /* Typography */
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Shadows */
+  --shadow-card: 0 2px 10px rgba(2, 6, 12, 0.06);
+  --shadow-add: 0 2px 8px rgba(2, 6, 12, 0.1);
+  --shadow-sticky: 0 -4px 16px rgba(2, 6, 12, 0.08);
+  --shadow-floating: 0 6px 20px rgba(2, 6, 12, 0.18);
 }
 
 :root {
@@ -17,8 +60,8 @@
 
 html,
 body {
-  background-color: #f4f1ee;
-  color: #1e1a17;
+  background-color: #eceae7;
+  color: #02060c;
   font-family: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -29,4 +72,33 @@ body {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Subtle dot pattern for Meals under ₹299 hero */
+.bg-halftone-purple {
+  background-color: #8b20cc;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1.5px, transparent 1.5px);
+  background-size: 14px 14px;
+}
+
+/* Ticket-notch side cutouts for Offers You Can't Miss cards */
+.ticket-card {
+  position: relative;
+}
+.ticket-card::before,
+.ticket-card::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  transform: translateY(-50%);
+}
+.ticket-card::before {
+  left: -6px;
+}
+.ticket-card::after {
+  right: -6px;
 }
