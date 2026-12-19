@@ -24,7 +24,9 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
       >
         <div
           id="phone-viewport"
-          className="relative flex min-h-dvh flex-1 flex-col overflow-hidden bg-white md:min-h-0"
+          className={`relative flex min-h-dvh flex-1 flex-col bg-white md:min-h-0 ${
+            isLegacyRoute ? "overflow-y-auto no-scrollbar" : "overflow-hidden"
+          }`}
         >
           {children}
         </div>
