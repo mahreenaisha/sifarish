@@ -32,7 +32,6 @@ import { UserAvatar } from "@/components/swiggy/UserAvatar";
 import {
   USERS,
   getRestaurantById,
-  getSeedLikesForUser,
   getUserById,
 } from "@/lib/data";
 import { resolveUserProfile } from "@/lib/feed";
@@ -149,24 +148,9 @@ function SifarishProfileContent() {
     if (!hydrated) return [];
     const ids = likedRestaurantIds?.[currentUserId] ?? [];
     return ids
-      .map((rid) => {
-        const restaurant = getRestaurantById(rid);
-        if (!restaurant) return null;
-        const friendsWhoLiked = friendIds
-          .filter((fid) => getSeedLikesForUser(fid).includes(rid))
-          .map((fid) => resolveUserProfile(getUserById(fid), profileOverrides[fid]))
-          .filter((u): u is NonNullable<typeof u> => Boolean(u));
-        return { restaurant, friendsWhoLiked };
-      })
-      .filter(
-        (
-          x
-        ): x is {
-          restaurant: NonNullable<ReturnType<typeof getRestaurantById>>;
-          friendsWhoLiked: NonNullable<ReturnType<typeof resolveUserProfile>>[];
-        } => Boolean(x)
-      );
-  }, [hydrated, likedRestaurantIds, currentUserId, friendIds, profileOverrides]);
+      .map((rid) => getRestaurantById(rid))
+      .filter((r): r is NonNullable<typeof r> => Boolean(r));
+  }, [hydrated, likedRestaurantIds, currentUserId]);
 
   const activeFriends = useMemo(
     () =>
@@ -436,7 +420,7 @@ function SifarishProfileContent() {
                     No rated picks yet
                   </h2>
                   <p className="mt-1 text-[11.5px] text-muted">
-                    Book a Dineout table or place an Order Online on Sifarish, then rate it to build your food grid.
+                    Book a table or place an order, then rate it to build your food log.
                   </p>
                   <Link
                     href={demoHref("/sifarish")}
@@ -484,7 +468,7 @@ function SifarishProfileContent() {
                             <span className="inline-flex items-center gap-0.5 rounded-full bg-surface px-2 py-0.5 font-bold text-muted">
                               {visit.visitType === "delivery" ? (
                                 <>
-                                  <ShoppingBag className="h-2.5 w-2.5" /> Ordered
+                                  <ShoppingBag className="h-2.5 w-2.5" /> Delivery
                                 </>
                               ) : (
                                 <>
@@ -525,7 +509,7 @@ function SifarishProfileContent() {
                     No liked spots yet
                   </h2>
                   <p className="mt-1 text-[11.5px] text-muted">
-                    Tap the heart on any restaurant card to build your go-to list around VIT.
+                    Tap the heart on any spot to save your favourites.
                   </p>
                   <Link
                     href={demoHref("/sifarish")}
@@ -536,7 +520,7 @@ function SifarishProfileContent() {
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3">
-                  {likedRestaurants.map(({ restaurant, friendsWhoLiked }) => (
+                  {likedRestaurants.map((restaurant) => (
                     <div
                       key={restaurant.id}
                       className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_2px_10px_rgba(2,6,12,0.05)]"
@@ -578,27 +562,7 @@ function SifarishProfileContent() {
                           {restaurant.cuisine[0]} · {restaurant.distanceKm.toFixed(1)} km
                         </p>
 
-                        {friendsWhoLiked.length > 0 && (
-                          <div className="mt-1.5 flex items-center gap-1.5">
-                            <div className="flex -space-x-1.5">
-                              {friendsWhoLiked.slice(0, 3).map((u) => (
-                                <UserAvatar
-                                  key={u.id}
-                                  user={u}
-                                  size="xs"
-                                  className="border-[1.5px] border-white"
-                                />
-                              ))}
-                            </div>
-                            <span className="truncate text-[9.5px] font-bold text-[#6e2170]">
-                              {friendsWhoLiked.length === 1
-                                ? `${friendsWhoLiked[0].name} likes`
-                                : `${friendsWhoLiked.length} friends like`}
-                            </span>
-                          </div>
-                        )}
-
-                        <div className="mt-2 flex gap-1.5">
+                        <div className="mt-2.5 flex gap-1.5">
                           <Link
                             href={demoHref(`/restaurant/${restaurant.id}/book`)}
                             className="flex-1 rounded-lg bg-[#171320] py-1.5 text-center text-[10px] font-extrabold text-white"
@@ -630,7 +594,7 @@ function SifarishProfileContent() {
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Find VIT classmates by name or branch..."
+                  placeholder="Search by name or branch"
                   className="w-full bg-transparent text-[12.5px] text-ink outline-none placeholder:text-muted"
                 />
               </div>
@@ -641,7 +605,7 @@ function SifarishProfileContent() {
                 </h2>
                 {activeFriends.length === 0 ? (
                   <p className="rounded-xl bg-surface p-4 text-center text-xs text-muted">
-                    No friends added yet.
+                    No friends yet
                   </p>
                 ) : (
                   <div className="divide-y divide-divider rounded-2xl border border-line bg-white px-3">
@@ -680,7 +644,7 @@ function SifarishProfileContent() {
 
               <section>
                 <h2 className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-muted">
-                  Suggested at VIT Vellore
+                  Classmates you may know
                 </h2>
                 <div className="divide-y divide-divider rounded-2xl border border-line bg-white px-3">
                   {suggestions.map((u) => {
@@ -735,7 +699,7 @@ function SifarishProfileContent() {
             <section>
               {pendingUsers.length === 0 ? (
                 <p className="rounded-2xl bg-surface py-8 text-center text-xs font-medium text-muted">
-                  All caught up — no pending requests.
+                  No pending requests
                 </p>
               ) : (
                 <div className="divide-y divide-divider rounded-2xl border border-line bg-white px-3">
@@ -803,11 +767,11 @@ function SifarishProfileContent() {
                   {balance}
                 </p>
                 <p className="mt-1 text-[11px] text-white/85">
-                  Redeem 100 pts for ₹50 off Dineout bookings
+                  100 pts = ₹50 off Dineout bookings
                 </p>
                 <div className="mt-3">
                   <div className="flex justify-between text-[10.5px] font-bold text-white/90">
-                    <span>Weekly rating cap</span>
+                    <span>Weekly limit</span>
                     <span>
                       {weekUsed}/{WEEKLY_RATING_CAP} used
                     </span>
@@ -924,7 +888,7 @@ function SifarishProfileContent() {
                           ? "Checking session..."
                           : mcpConnected
                             ? "Connected via OAuth 2.1 PKCE"
-                            : "Not connected — using Vellore fixtures"}
+                            : "Offline preview · using Vellore data"}
                       </p>
                     </div>
                   </div>
@@ -954,12 +918,12 @@ function SifarishProfileContent() {
                   onClick={() => {
                     resetDemo();
                     setSettingsOpen(false);
-                    showToast("Demo state reset");
+                    showToast("Demo reset");
                   }}
                   className="flex w-full items-center justify-center gap-2 rounded-2xl border border-line bg-white py-3 text-xs font-bold text-muted hover:text-ink"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Reset demo state
+                  Reset demo
                 </button>
               </div>
             </motion.div>

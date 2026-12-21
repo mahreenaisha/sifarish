@@ -130,7 +130,7 @@ function BookingContent() {
                   : "bg-white/10 text-white/70"
               }`}
             >
-              {statusSource === "live" ? "Live MCP" : "Simulated"}
+              {statusSource === "live" ? "Live MCP" : "Demo"}
             </span>
             <button
               type="button"
@@ -141,7 +141,7 @@ function BookingContent() {
                   await navigator.clipboard.writeText(text);
                   setToast("Ticket details copied");
                 } catch {
-                  setToast("Ticket details ready (demo)");
+                  setToast("Could not copy details");
                 }
                 setTimeout(() => setToast(null), 1800);
               }}
@@ -304,7 +304,7 @@ function BookingContent() {
                 <p className="mt-0.5 text-[11.5px] text-white/60">
                   {existingRating
                     ? `You rated ${existingRating.rating}★ (${existingRating.shared ? "shared" : "private"}).`
-                    : "Verified Dineout visit unlocks a 1–5★ rating & +10 pts."}
+                    : "Rate this visit to earn +10 pts."}
                 </p>
               </div>
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#fde047]/15 text-[#fde047]">
@@ -332,7 +332,7 @@ function BookingContent() {
           <section className="mt-4 overflow-hidden rounded-[22px] border border-white/10 bg-[#181b20]">
             <div className="space-y-3.5 p-4">
               <h2 className="text-[14px] font-extrabold text-white">
-                What to do next?
+                Next steps
               </h2>
               <div className="flex items-start gap-3">
                 <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-white/75" />
@@ -343,12 +343,12 @@ function BookingContent() {
               <div className="flex items-start gap-3">
                 <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-white/75" />
                 <p className="text-[12px] text-white/75">
-                  Pay your dining bill via Swiggy Dineout; your offer gets auto applied!
+                  Pay via Swiggy Dineout to apply your offer automatically.
                 </p>
               </div>
             </div>
             <div className="bg-[#5c4814]/65 px-4 py-2 text-center text-[11px] font-semibold text-[#fde68a]">
-              You may have to wait for your table to get ready
+              Wait times may apply during peak hours.
             </div>
           </section>
         )}
@@ -364,7 +364,7 @@ function BookingContent() {
         {/* Cancel Booking Trigger matching Media (41 & 43).jpg */}
         {!isCancelled && !isCompleted && (
           <div className="mt-4 flex items-center justify-between px-1 text-[12px]">
-            <span className="text-white/60">Can&apos;t make it to the restaurant?</span>
+            <span className="text-white/60">Plans changed?</span>
             <button
               type="button"
               onClick={() => setCancelModalOpen(true)}
@@ -405,7 +405,7 @@ function BookingContent() {
               className="relative z-10 w-full max-w-[320px] rounded-[24px] border border-white/10 bg-[#1c2026] p-5 text-white shadow-2xl"
             >
               <h3 className="text-[16px] font-extrabold leading-snug">
-                Are you sure you want to cancel this booking?
+                Cancel this booking?
               </h3>
               <div className="mt-5 grid grid-cols-2 gap-2.5">
                 <button
@@ -423,7 +423,7 @@ function BookingContent() {
                   onClick={() => setCancelModalOpen(false)}
                   className="rounded-xl bg-[#1ba672] py-3 text-[13px] font-extrabold text-white"
                 >
-                  Don&apos;t cancel
+                  Keep booking
                 </button>
               </div>
             </motion.div>

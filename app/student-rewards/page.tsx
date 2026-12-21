@@ -41,7 +41,7 @@ const BENEFITS = [
     pill: "Dineout",
     title: "Up To 20% OFF!",
     sub: "On dineout bills",
-    cta: "Order now",
+    cta: "Explore now",
     bg: "linear-gradient(135deg, #3b0764 0%, #6b21a8 100%)",
     emoji: "🍰",
     href: "/sifarish",
@@ -182,7 +182,7 @@ export default function StudentRewardsPage() {
                       Verify your VIT college email
                     </p>
                     <p className="mt-0.5 text-[11.5px] text-muted">
-                      Unlocks exclusive student discounts &amp; your private Sifarish friend circle.
+                      Unlock campus discounts and your Sifarish circle.
                     </p>
                   </div>
                 </div>
@@ -192,7 +192,7 @@ export default function StudentRewardsPage() {
                   onClick={() => verifyStudentRewards()}
                   className="mt-3 w-full rounded-[12px] bg-swiggy-orange py-2.5 text-[13px] font-extrabold text-white shadow-sm hover:bg-swiggy-hover"
                 >
-                  Verify VIT Student ID (demo)
+                  Verify VIT Student ID
                 </button>
               </div>
             )}
@@ -210,7 +210,7 @@ export default function StudentRewardsPage() {
                   Refer your friends
                 </h2>
                 <p className="text-[11px] leading-snug text-muted">
-                  Tell them about the exclusive benefits of the program!
+                  Invite VIT classmates to join Student Rewards.
                 </p>
               </div>
             </div>
@@ -249,7 +249,7 @@ export default function StudentRewardsPage() {
                   Sifarish
                 </h3>
                 <p className="mt-0.5 text-[11px] text-white/90">
-                  See where your VIT friends ate &amp; earn Dineout points
+                  Word of mouth, verified.
                 </p>
               </div>
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15">

@@ -66,12 +66,12 @@ export default function PaymentsPage() {
           <CheckCircle2 className="h-9 w-9" />
         </div>
         <h1 className="mt-4 text-[19px] font-black text-ink">
-          Order placed (simulated)
+          Order placed
         </h1>
         <p className="mt-1.5 text-[12.5px] text-muted">
           {isSifarishRestaurant
-            ? `Verified delivery order saved for ${totals.restaurantName}. Rate it on Sifarish to earn +10 pts!`
-            : "This payment screen is a UI recreation with mock data. Your Sifarish real-data flow stays under the dedicated Dineout MCP routes."}
+            ? `Order confirmed for ${totals.restaurantName}. Rate it to earn +10 pts.`
+            : "Demo order confirmed — no payment was charged."}
         </p>
         {isSifarishRestaurant && paidRestaurantId ? (
           <div className="mt-6 w-full space-y-2.5">
@@ -172,7 +172,7 @@ export default function PaymentsPage() {
         )}
         <button
           type="button"
-          onClick={() => showToast("Payment offers are simulated — tap Pay via GooglePay to finish")}
+          onClick={() => showToast("Use Pay via GooglePay to complete demo order")}
           className="flex w-full items-center justify-between rounded-[14px] border border-mint-border bg-mint-soft px-3.5 py-2.5 text-[12px] font-bold text-action-green"
         >
           <span className="flex items-center gap-2">
@@ -195,7 +195,7 @@ export default function PaymentsPage() {
             </p>
             <button
               type="button"
-              onClick={() => showToast("Swiggy UPI setup is simulated — use Pay via GooglePay")}
+              onClick={() => showToast("UPI setup unavailable in demo")}
               className="mt-3 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-[#0b4f47]"
             >
               Activate in 10s
@@ -324,7 +324,7 @@ export default function PaymentsPage() {
               />
             ))}
             <GroupedRow
-              onClick={() => showToast("Simulated — select Google Pay above to place order")}
+              onClick={() => showToast("Use Google Pay above to place demo order")}
               icon={
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-swiggy-soft text-swiggy-orange">
                   <ChevronDown className="h-4 w-4" />
@@ -347,7 +347,7 @@ export default function PaymentsPage() {
           </h2>
           <GroupedCard>
             <GroupedRow
-              onClick={() => showToast("Card entry is simulated — use Pay via GooglePay")}
+              onClick={() => showToast("Card entry unavailable in demo")}
               icon={
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-swiggy-soft text-swiggy-orange">
                   <Plus className="h-4 w-4" strokeWidth={2.8} />

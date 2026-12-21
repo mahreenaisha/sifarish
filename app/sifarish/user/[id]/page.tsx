@@ -300,7 +300,7 @@ function UserProfileContent() {
                 This account is private
               </h2>
               <p className="mt-1 text-[12px] text-muted">
-                Send a friend request to see where {user.name} eats and what they like at VIT Vellore.
+                Add {user.name} as a friend to see their picks and likes.
               </p>
             </div>
           </div>
@@ -377,11 +377,11 @@ function UserProfileContent() {
                             <span className="inline-flex items-center gap-0.5 rounded-full bg-surface px-2 py-0.5 font-bold text-muted">
                               {visit.visitType === "delivery" ? (
                                 <>
-                                  <ShoppingBag className="h-2.5 w-2.5" /> Ordered
+                                  <ShoppingBag className="h-2.5 w-2.5" /> Delivery
                                 </>
                               ) : (
                                 <>
-                                  <Utensils className="h-2.5 w-2.5" /> Dined
+                                  <Utensils className="h-2.5 w-2.5" /> Dineout
                                 </>
                               )}
                             </span>

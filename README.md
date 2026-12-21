@@ -47,7 +47,7 @@ Students don't trust anonymous 4.3★ reviews — they trust **where their frien
 | Dineout Feed (Dark Mode) | Order Online Feed (Light Mode) |
 | :---: | :---: |
 | <img src="docs/screenshots/04-sifarish-dineout.png" alt="Sifarish Dineout dark mode feed" width="250" /> | <img src="docs/screenshots/05-sifarish-order-online.png" alt="Sifarish Order Online light mode feed" width="250" /> |
-| Dark plum-to-coral Sifarish theme, emerald **FREE BOOKING** pills, top-right working **Heart** button, `♥ Liked` filter chip, and Dineout-only friend ratings. | Crisp light theme with Swiggy orange accents, **no redundant `ORDER ONLINE` badges**, clean delivery ETAs, and distinct delivery friend rankings. |
+| Dark plum-to-coral Sifarish theme, emerald **FREE BOOKING** pills, top-right working **Heart** button, `Liked` filter chip, and Dineout-only friend ratings. | Crisp light theme with Swiggy orange accents, **no redundant `ORDER ONLINE` badges**, clean delivery ETAs, and distinct delivery friend rankings. |
 
 ---
 
@@ -56,7 +56,7 @@ Students don't trust anonymous 4.3★ reviews — they trust **where their frien
 | Dineout Venue Detail | Table Booking Slot Picker | Order Online Menu |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/06-restaurant-dineout.png" alt="Dineout venue detail page" width="230" /> | <img src="docs/screenshots/07-restaurant-book.png" alt="Dineout table booking slot picker" width="230" /> | <img src="docs/screenshots/08-restaurant-menu.png" alt="Order Online menu with delivery coupons" width="230" /> |
-| Overlapping dark venue card, **Sifarish · Friends here**, `Liked by` proof, Dineout offers, working directions/call/share/like buttons, and `Book a table`. | Guest count (`1–6+`), vertical month label, date tiles, grouped Lunch/Dinner slots, and Sifarish points redemption toggle (`100 pts = ₹50 off`). | Delivery-only Swiggy coupons (`TRYNEW`, `FLAVORFUL`, `VITBITE`), **Friends ordered** strip, sliding Veg/Non-veg switches, and working **Heart** icon. |
+| Overlapping dark venue card, tappable friend rating chips, Dineout offers, working directions/call/share/like buttons, and `Book a table`. | Guest count (`1–6+`), vertical month label, date tiles, grouped Lunch/Dinner slots, and Sifarish points redemption toggle (`100 pts = ₹50 off`). | Delivery-only Swiggy coupons (`TRYNEW`, `FLAVORFUL`, `VITBITE`), tappable friend rating chips, sliding Veg/Non-veg switches, and working **Heart** icon. |
 
 ---
 
@@ -65,7 +65,7 @@ Students don't trust anonymous 4.3★ reviews — they trust **where their frien
 | Your Profile (`Liked` Grid) | Friend Profile (`Mutual fav` Badges) |
 | :---: | :---: |
 | <img src="docs/screenshots/09-profile-liked.png" alt="User profile showing Liked restaurants grid" width="250" /> | <img src="docs/screenshots/10-user-profile.png" alt="Friend profile showing Mutual fav badges" width="250" /> |
-| Instagram-style profile with **Picks · Liked · Friends · Requests · Points** tabs. The **Liked** tab renders a 2-column food photo grid with friend avatars, instant unlike hearts, and quick **Dineout / Order** actions. | View public classmates or accepted friends with symmetric **Picks** & **Liked** tabs, automatic **Mutual fav** overlap badges, and locked states for private non-friends. |
+| Instagram-style profile with **Picks · Liked · Friends · Requests · Points** tabs. The **Liked** tab renders a 2-column food photo grid with instant unlike hearts and quick **Dineout / Order** actions. | View public classmates or accepted friends with symmetric **Picks** & **Liked** tabs, automatic **Mutual fav** overlap badges, and locked states for private non-friends. |
 
 ---
 
@@ -106,7 +106,7 @@ Students don't trust anonymous 4.3★ reviews — they trust **where their frien
 | `/restaurant/[id]` | Dark-mode Dineout venue detail, offers, photos, amenities & similar spots |
 | `/restaurant/[id]/book` | Dineout guest/date/slot selector & booking summary with points redemption |
 | `/booking/[orderId]` | Confirmation/cancellation ticket, status refresh & rate-after-visit loop |
-| `/restaurant-menu/[id]` | Order Online menu (delivery-only coupons, `Friends ordered`, Veg/Non-veg switches) |
+| `/restaurant-menu/[id]` | Order Online menu (delivery-only coupons, friend rating chips, Veg/Non-veg switches) |
 | `/cart` & `/payments` | Simulated checkout that records delivery orders & unlocks rating (`+10 pts`) |
 
 ---

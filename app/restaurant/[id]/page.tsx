@@ -18,9 +18,9 @@ import {
 } from "lucide-react";
 import { RateSheet } from "@/components/RateSheet";
 import { UserAvatar } from "@/components/swiggy/UserAvatar";
-import { RESTAURANTS, getRestaurantById, getSeedLikesForUser, getUserById } from "@/lib/data";
+import { RESTAURANTS, getRestaurantById } from "@/lib/data";
 import { fetchRestaurantDetails } from "@/lib/dineout-api";
-import { getFriendsVisitedForRestaurant, resolveUserProfile } from "@/lib/feed";
+import { getFriendsVisitedForRestaurant } from "@/lib/feed";
 import { useDemoHref } from "@/lib/nav";
 import { useSifarishStore } from "@/lib/store";
 import { useHydrated } from "@/lib/useHydrated";
@@ -70,15 +70,6 @@ function RestaurantContent() {
     setToast(msg);
     setTimeout(() => setToast(null), 2000);
   };
-
-  const friendsWhoLiked = useMemo(
-    () =>
-      (hydrated ? friendIds : [])
-        .filter((fid) => getSeedLikesForUser(fid).includes(id))
-        .map((fid) => resolveUserProfile(getUserById(fid), profileOverrides[fid]))
-        .filter((u): u is NonNullable<typeof u> => Boolean(u)),
-    [hydrated, friendIds, id, profileOverrides]
-  );
 
   useEffect(() => {
     let active = true;
@@ -180,7 +171,7 @@ function RestaurantContent() {
                     : "bg-[#1ba672]/25 text-[#4ade80]"
                 }`}
               >
-                {loading ? "Loading..." : simulated ? "Fixture" : "Live MCP"}
+                {loading ? "Loading…" : simulated ? "Demo data" : "Live MCP"}
               </span>
               <button
                 type="button"
@@ -188,11 +179,7 @@ function RestaurantContent() {
                 aria-pressed={liked}
                 onClick={() => {
                   const nowLiked = toggleLikeRestaurant(id);
-                  showToast(
-                    nowLiked
-                      ? "Added to your Liked spots"
-                      : "Removed from Liked spots"
-                  );
+                  showToast(nowLiked ? "Saved to Liked" : "Removed from Liked");
                 }}
                 className={`flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition-transform active:scale-90 ${
                   liked ? "bg-white/95 text-[#f43f5e]" : "bg-black/55 text-white"
@@ -208,9 +195,9 @@ function RestaurantContent() {
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(window.location.href);
-                    showToast("Restaurant link copied");
+                    showToast("Link copied");
                   } catch {
-                    showToast("Share link ready (demo)");
+                    showToast("Could not copy link");
                   }
                 }}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md"
@@ -250,7 +237,7 @@ function RestaurantContent() {
                 <Star className="h-3 w-3 fill-white text-white" />
               </span>
               <p className="mt-1 text-[10px] font-medium text-white/55">
-                VIT rated
+                VIT avg
               </p>
             </div>
           </div>
@@ -265,7 +252,7 @@ function RestaurantContent() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Open directions"
-              onClick={() => showToast("Opening directions in Maps")}
+              onClick={() => showToast("Opening in Google Maps")}
               className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#252a32] text-white/85 hover:bg-[#323945]"
             >
               <Navigation className="h-3.5 w-3.5" />
@@ -273,24 +260,44 @@ function RestaurantContent() {
             <button
               type="button"
               aria-label="Call restaurant"
-              onClick={() => showToast(`Demo call · ${restaurant.name}`)}
+              onClick={() => showToast(`Calling ${restaurant.name} (demo)`)}
               className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#252a32] text-white/85 hover:bg-[#323945]"
             >
               <Phone className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          {/* Sifarish Friends Visited / Ordered Strip */}
-          <div className="mt-3.5 border-t border-white/10 pt-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#f47b86]">
-                Sifarish · Friends here
-              </span>
+          {/* Tappable circle rating pills (hidden when empty & unratable) */}
+          {(friendsVisited.length > 0 || userCanRate) && (
+            <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+              {friendsVisited.length > 0 ? (
+                <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto no-scrollbar">
+                  {friendsVisited.map((item) => (
+                    <Link
+                      key={item.user.id}
+                      href={demoHref(`/sifarish/user/${item.user.id}`)}
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-[#111418] py-1 pr-2.5 pl-1 transition-colors hover:border-white/25"
+                    >
+                      <UserAvatar user={item.user} size="xs" />
+                      <span className="text-[11px] font-bold text-white">
+                        {item.user.name}
+                      </span>
+                      <span className="inline-flex items-center text-[11px] font-extrabold text-[#fde047]">
+                        {item.rating}★
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <span className="text-[11px] font-semibold text-[#4ade80]">
+                  Visit verified
+                </span>
+              )}
               {userCanRate && (
                 <button
                   type="button"
                   onClick={() => setRateOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#1ba672]/20 px-2.5 py-1 text-[10.5px] font-bold text-[#4ade80]"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1ba672]/20 px-2.5 py-1 text-[10.5px] font-bold text-[#4ade80]"
                 >
                   <CheckCircle2 className="h-3 w-3" />
                   {myExistingRating
@@ -299,49 +306,7 @@ function RestaurantContent() {
                 </button>
               )}
             </div>
-
-            {friendsVisited.length > 0 ? (
-              <div className="mt-2 flex gap-2 overflow-x-auto pb-0.5 no-scrollbar">
-                {friendsVisited.map((item) => (
-                  <Link
-                    key={item.user.id}
-                    href={demoHref(`/sifarish/user/${item.user.id}`)}
-                    className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-[#111418] py-1 pr-2.5 pl-1 transition-colors hover:border-white/25"
-                  >
-                    <UserAvatar user={item.user} size="xs" />
-                    <span className="text-[11px] font-bold text-white">
-                      {item.user.name}
-                    </span>
-                    <span className="text-[9.5px] text-white/55">
-                      {item.visitType === "delivery" ? "Ordered" : "Dined"}
-                    </span>
-                    <span className="inline-flex items-center gap-0.5 text-[11px] font-extrabold text-[#fde047]">
-                      {item.rating}★
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-1.5 text-[11.5px] text-white/50">
-                No friends from your circle have shared a rating here yet.
-              </p>
-            )}
-
-            {friendsWhoLiked.length > 0 && (
-              <div className="mt-2.5 flex items-center gap-1.5 text-[10.5px] font-semibold text-white/70">
-                <Heart className="h-3 w-3 shrink-0 fill-[#f43f5e] text-[#f43f5e]" />
-                <span className="truncate">
-                  Liked by{" "}
-                  <strong className="font-bold text-white">
-                    {friendsWhoLiked.map((u) => u.name).slice(0, 2).join(", ")}
-                  </strong>
-                  {friendsWhoLiked.length > 2
-                    ? ` +${friendsWhoLiked.length - 2} more`
-                    : ""}
-                </span>
-              </div>
-            )}
-          </div>
+          )}
         </div>
 
         {toast && (
@@ -417,10 +382,10 @@ function RestaurantContent() {
                     </span>
                     <div>
                       <p className="text-[13px] font-extrabold text-white">
-                        Don&apos;t feel like stepping out?
+                        Ordering in instead?
                       </p>
                       <p className="text-[11px] text-white/70">
-                        Order online from {restaurant.name} (simulated)
+                        Browse the menu &amp; delivery offers
                       </p>
                     </div>
                   </div>
@@ -583,7 +548,7 @@ function RestaurantContent() {
       {/* Bottom Sticky CTA matching Media (31).jpg + Order Online */}
       <div className="absolute inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#0d0f12]/95 px-3.5 pt-2.5 pb-3.5 backdrop-blur-md">
         <div className="mb-2 flex items-center justify-center gap-1.5 text-[10.5px] font-bold text-[#f47b86]">
-          <span>Earn +10 Sifarish points when you rate a verified visit</span>
+          <span>+10 pts when you rate a verified visit</span>
         </div>
         <div className="flex items-center gap-2.5">
           <Link

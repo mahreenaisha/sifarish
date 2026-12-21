@@ -115,8 +115,8 @@ function TrendingContent() {
     scope === "circle"
       ? "Trending in your circle"
       : mode === "dineout"
-        ? "Dineout around VIT"
-        : "Order online near VIT";
+        ? "Popular around campus"
+        : "Popular for delivery";
 
   const visibleChips =
     mode === "delivery" ? CHIPS.filter((c) => c.id !== "free") : CHIPS;

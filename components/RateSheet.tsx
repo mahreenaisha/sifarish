@@ -73,7 +73,7 @@ export function RateSheet({
                   Rate {restaurantName}
                 </h2>
                 <p className="text-xs text-muted">
-                  Quick star rating only. Earn +10 points (up to 5/week).
+                  Tap a star to rate. +10 pts (max 5 per week).
                 </p>
               </div>
               <button
@@ -110,7 +110,7 @@ export function RateSheet({
             {incognitoMode ? (
               <div className="flex items-center justify-center gap-2 rounded-2xl bg-[#181b20] px-3 py-3 text-xs font-bold text-white">
                 <EyeOff className="h-3.5 w-3.5 text-[#fde047]" />
-                <span>Incognito ON — rating stays hidden from everyone</span>
+                <span>Incognito on — this rating stays private</span>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2 rounded-2xl bg-surface p-1.5">
@@ -122,7 +122,7 @@ export function RateSheet({
                   }`}
                 >
                   <Users className="h-3.5 w-3.5 text-swiggy" />
-                  {privacy === "public" ? "Share on VIT" : "Share with friends"}
+                  {privacy === "public" ? "Visible to VIT" : "Friends only"}
                 </button>
                 <button
                   type="button"

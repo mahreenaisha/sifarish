@@ -38,8 +38,8 @@ function parseCost(costForTwo: string): number {
 
 const FILTER_CHIPS = [
   { id: "all", label: "All" },
-  { id: "friends", label: "Friends only" },
-  { id: "liked", label: "♥ Liked" },
+  { id: "friends", label: "Friends" },
+  { id: "liked", label: "Liked" },
   { id: "free", label: "Free booking" },
   { id: "under600", label: "Under ₹600" },
   { id: "top", label: "4.0+" },
@@ -287,13 +287,13 @@ function SifarishContent() {
           {isIncognito && (
             <div className="mt-2.5 flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-[11px] font-bold text-[#fde047]">
               <EyeOff className="h-3.5 w-3.5 shrink-0" />
-              <span>Incognito ON · bookings, orders &amp; ratings stay hidden</span>
+              <span>Incognito on · Activity stays hidden</span>
             </div>
           )}
 
           {viewAsUserId && (
             <div className="mt-2 rounded-xl bg-black/30 px-3 py-1.5 text-[11px] font-bold text-white">
-              Viewing feed as {viewAsUserId === "riya" ? "Riya" : viewAsUserId} (demo)
+              Viewing as {viewAsUserId === "riya" ? "Riya" : viewAsUserId}
             </div>
           )}
 
@@ -332,21 +332,21 @@ function SifarishContent() {
                 Word of mouth, verified.
               </h2>
               <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
-                Verify your VIT college email to unlock trusted friend ratings, Dineout bookings, and Order Online picks.
+                Verify your @vitstudent.ac.in email to see where your friends eat and unlock campus perks.
               </p>
 
               <div className="mt-4 space-y-2 rounded-2xl bg-surface p-3 text-left text-[11.5px] font-semibold text-ink-soft">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-action-green" />
-                  <span>Public, Private &amp; quick Incognito browsing</span>
+                  <span>Public, Private, and Incognito modes</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-action-green" />
-                  <span>Verified Dineout &amp; Order Online ratings</span>
+                  <span>Ratings only from verified visits</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-action-green" />
-                  <span>+10 pts per rating (up to 5/week)</span>
+                  <span>+10 pts per rating (max 5 per week)</span>
                 </div>
               </div>
 
@@ -355,7 +355,7 @@ function SifarishContent() {
                 onClick={() => verifyStudentRewards()}
                 className="mt-5 w-full rounded-[14px] bg-swiggy-orange py-3.5 text-[13.5px] font-extrabold text-white shadow-sm transition-colors hover:bg-swiggy-hover"
               >
-                Verify VIT Student ID (demo)
+                Verify VIT Student ID
               </button>
 
               <Link
@@ -460,7 +460,7 @@ function SifarishContent() {
                       isDark ? "text-white/60" : "text-muted"
                     }`}
                   >
-                    Add VIT classmates to see where your circle eats.
+                    Add friends to see where they eat.
                   </p>
                   <Link
                     href={demoHref("/sifarish/profile?tab=friends")}
@@ -536,8 +536,8 @@ function SifarishContent() {
                     : activeFilter === "liked"
                       ? "Your liked spots"
                       : mode === "dineout"
-                        ? "Dineout around VIT"
-                        : "Order online near VIT"}
+                        ? "Popular around campus"
+                        : "Popular for delivery"}
                 </h2>
                 <Link
                   href={demoHref(`/sifarish/trending?mode=${mode}&scope=campus`)}
@@ -574,10 +574,10 @@ function SifarishContent() {
                   {activeFilter === "liked" ? (
                     <>
                       <p className={`font-bold ${isDark ? "text-white" : "text-ink"}`}>
-                        No liked spots in this mode yet
+                        No liked spots yet
                       </p>
                       <p className="mt-1">
-                        Tap the heart on any restaurant card to save it to your Liked grid.
+                        Tap the heart on any spot to add it here.
                       </p>
                       <Link
                         href={demoHref("/sifarish/profile?tab=liked")}
@@ -589,7 +589,7 @@ function SifarishContent() {
                       </Link>
                     </>
                   ) : (
-                    "No spots match this filter yet."
+                    "No spots match this filter."
                   )}
                 </div>
               )}

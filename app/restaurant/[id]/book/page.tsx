@@ -236,8 +236,8 @@ function BookContent() {
             <div className="flex items-center justify-between bg-[#1ba672]/15 px-4 py-2.5 text-[11.5px] font-bold text-[#4ade80]">
               <span>
                 {liveBooking && restaurant.mcpId
-                  ? "Live Swiggy Dineout MCP booking"
-                  : "Standard table booking · Cover charge FREE"}
+                  ? "Live Swiggy Dineout booking"
+                  : "Free table booking · No cover charge"}
               </span>
             </div>
           </div>
@@ -303,7 +303,7 @@ function BookContent() {
             onClick={handleConfirmBooking}
             className="w-full rounded-2xl bg-[#1ba672] py-3.5 text-[14.5px] font-extrabold text-white transition-colors hover:bg-[#159363] disabled:opacity-70"
           >
-            {submitting ? "Booking table..." : "Book your table for Free"}
+            {submitting ? "Confirming..." : "Confirm free booking"}
           </button>
         </div>
       </div>
@@ -340,11 +340,11 @@ function BookContent() {
                 : "bg-[#1ba672]/20 text-[#4ade80]"
             }`}
           >
-            {loading ? "Loading..." : simulatedSlots ? "Fixture" : "Live MCP"}
+            {loading ? "Loading…" : simulatedSlots ? "Demo data" : "Live MCP"}
           </span>
         </div>
         <div className="mt-2.5 rounded-xl bg-[#1ba672]/12 px-3 py-2 text-center text-[11px] font-bold text-[#4ade80]">
-          Get instant confirmation · Earn +10 Sifarish pts after visit
+          Instant confirmation · +10 pts after your visit
         </div>
       </header>
 
@@ -352,7 +352,7 @@ function BookContent() {
         {/* Horizontal Guest Selector Pills matching Media (36).jpg */}
         <section>
           <h2 className="text-[14px] font-extrabold text-white">
-            Number of guest(s)
+            Guests
           </h2>
           <div className="mt-2.5 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
             {GUEST_OPTIONS.map((num) => {
@@ -378,7 +378,7 @@ function BookContent() {
         {/* Vertical Month Label + Rounded Date Tiles matching Media (36).jpg */}
         <section>
           <h2 className="text-[14px] font-extrabold text-white">
-            When are you visiting?
+            Date
           </h2>
           <div className="mt-2.5 flex items-stretch gap-2 overflow-x-auto pb-1 no-scrollbar">
             <span className="flex shrink-0 items-center justify-center rounded-xl bg-[#181b20] px-1.5 text-[10px] font-bold tracking-wider text-white/60 [writing-mode:vertical-rl] rotate-180">
@@ -492,7 +492,7 @@ function BookContent() {
         {selectedSlot && (
           <section className="space-y-2.5">
             <h2 className="text-[14px] font-extrabold text-white">
-              Booking option for {selectedSlot.slot.displayTime}
+              Booking option
             </h2>
             <div className="rounded-2xl border border-white/10 bg-[#181b20] p-4">
               <p className="text-[10px] font-extrabold uppercase tracking-wider text-white/55">
@@ -513,7 +513,7 @@ function BookContent() {
               </div>
             </div>
             <p className="text-[10.5px] text-white/50">
-              Coupons &amp; additional offers available during bill payment.
+              Offers apply when you pay the bill at the venue.
             </p>
           </section>
         )}

@@ -1,12 +1,11 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   BadgePercent,
-  BookOpen,
   CheckCircle2,
   ChevronDown,
   Heart,
@@ -25,8 +24,8 @@ import {
   getSwiggyRestaurant,
 } from "@/data/swiggy/catalog";
 import type { SwiggyDish } from "@/data/swiggy/types";
-import { getRestaurantById, getSeedLikesForUser, getUserById } from "@/lib/data";
-import { getFriendsVisitedForRestaurant, resolveUserProfile } from "@/lib/feed";
+import { getRestaurantById } from "@/lib/data";
+import { getFriendsVisitedForRestaurant } from "@/lib/feed";
 import { useDemoHref } from "@/lib/nav";
 import { useSifarishStore } from "@/lib/store";
 import { getCartTotals, useSwiggyStore } from "@/lib/swiggy-store";
@@ -39,7 +38,6 @@ function RestaurantMenuContent() {
   const router = useRouter();
   const demoHref = useDemoHref();
   const hydrated = useHydrated();
-  const recommendedRef = useRef<HTMLElement>(null);
   const restaurant = getSwiggyRestaurant(params.id);
   const sifarishRestaurant = getRestaurantById(params.id);
 
@@ -83,14 +81,6 @@ function RestaurantMenuContent() {
       sifarishRestaurant &&
       (likedRestaurantIds?.[currentUserId] ?? []).includes(sifarishRestaurant.id)
   );
-
-  const friendsWhoLiked = useMemo(() => {
-    if (!hydrated || !sifarishRestaurant) return [];
-    return friendIds
-      .filter((fid) => getSeedLikesForUser(fid).includes(sifarishRestaurant.id))
-      .map((fid) => resolveUserProfile(getUserById(fid), profileOverrides[fid]))
-      .filter((u): u is NonNullable<typeof u> => Boolean(u));
-  }, [hydrated, sifarishRestaurant, friendIds, profileOverrides]);
 
   const { cart, addToCart, decrementItem } = useSwiggyStore();
   const totals = getCartTotals(cart);
@@ -206,11 +196,7 @@ function RestaurantMenuContent() {
                   aria-pressed={liked}
                   onClick={() => {
                     const nowLiked = toggleLikeRestaurant(sifarishRestaurant.id);
-                    showToast(
-                      nowLiked
-                        ? "Added to your Liked spots"
-                        : "Removed from Liked spots"
-                    );
+                    showToast(nowLiked ? "Saved to Liked" : "Removed from Liked");
                   }}
                   className={`flex h-8 w-8 items-center justify-center rounded-full border transition-transform active:scale-90 ${
                     liked
@@ -229,9 +215,9 @@ function RestaurantMenuContent() {
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(window.location.href);
-                    showToast("Menu link copied");
+                    showToast("Link copied");
                   } catch {
-                    showToast("Menu link ready (demo)");
+                    showToast("Could not copy link");
                   }
                 }}
                 className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white"
@@ -322,29 +308,11 @@ function RestaurantMenuContent() {
           </div>
         )}
 
-        {/* Sifarish Friends Ordered strip (below header so offer row stays pure offers) */}
-        {sifarishRestaurant && (
-          <section className="mx-4 mt-3 rounded-2xl border border-[#ebd8f0] bg-[#faf5fc] px-3.5 py-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#6e2170]">
-                Sifarish · Friends ordered
-              </span>
-              {userCanRate && (
-                <button
-                  type="button"
-                  onClick={() => setRateOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#6e2170] px-2.5 py-0.5 text-[10px] font-bold text-white"
-                >
-                  <CheckCircle2 className="h-3 w-3" />
-                  {myExistingRating
-                    ? `Rated ${myExistingRating.rating}★`
-                    : "Rate (+10 pts)"}
-                </button>
-              )}
-            </div>
-
+        {/* Tappable circle rating pills (only when ratings or rate action exist) */}
+        {sifarishRestaurant && (friendsOrdered.length > 0 || userCanRate) && (
+          <section className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-2xl border border-[#ebd8f0] bg-[#faf5fc] px-3 py-2">
             {friendsOrdered.length > 0 ? (
-              <div className="mt-2 flex gap-2 overflow-x-auto pb-0.5 no-scrollbar">
+              <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto no-scrollbar">
                 {friendsOrdered.map((item) => (
                   <Link
                     key={item.user.id}
@@ -355,33 +323,28 @@ function RestaurantMenuContent() {
                     <span className="text-[11px] font-bold text-ink">
                       {item.user.name}
                     </span>
-                    <span className="text-[9.5px] font-semibold text-muted">
-                      Ordered
-                    </span>
-                    <span className="inline-flex items-center gap-0.5 text-[10.5px] font-extrabold text-swiggy-orange">
+                    <span className="inline-flex items-center text-[10.5px] font-extrabold text-swiggy-orange">
                       {item.rating}★
                     </span>
                   </Link>
                 ))}
               </div>
             ) : (
-              <p className="mt-1 text-[11px] text-muted">
-                No friends from your circle have ordered delivery here yet.
-              </p>
+              <span className="text-[11px] font-semibold text-[#6e2170]">
+                Order verified
+              </span>
             )}
-            {friendsWhoLiked.length > 0 && (
-              <div className="mt-2 flex items-center gap-1.5 text-[10.5px] font-semibold text-ink-soft">
-                <Heart className="h-3 w-3 shrink-0 fill-[#f43f5e] text-[#f43f5e]" />
-                <span className="truncate">
-                  Liked by{" "}
-                  <strong className="font-bold text-ink">
-                    {friendsWhoLiked.map((u) => u.name).slice(0, 2).join(", ")}
-                  </strong>
-                  {friendsWhoLiked.length > 2
-                    ? ` +${friendsWhoLiked.length - 2} more`
-                    : ""}
-                </span>
-              </div>
+            {userCanRate && (
+              <button
+                type="button"
+                onClick={() => setRateOpen(true)}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#6e2170] px-2.5 py-1 text-[10px] font-bold text-white"
+              >
+                <CheckCircle2 className="h-3 w-3" />
+                {myExistingRating
+                  ? `Rated ${myExistingRating.rating}★`
+                  : "Rate (+10 pts)"}
+              </button>
             )}
           </section>
         )}
@@ -499,7 +462,7 @@ function RestaurantMenuContent() {
         </div>
 
         {/* Recommended 2-Column Dish Grid */}
-        <section ref={recommendedRef} className="px-4 pt-4">
+        <section className="px-4 pt-4">
           <div className="flex items-center justify-between">
             <h2 className="text-[16px] font-extrabold text-ink">
               Recommended ({dishes.length})
@@ -509,7 +472,7 @@ function RestaurantMenuContent() {
 
           {dishes.length === 0 ? (
             <p className="py-8 text-center text-xs text-muted">
-              No dishes match the selected filters.
+              No dishes match your filters.
             </p>
           ) : (
             <div className="mt-3 grid grid-cols-2 gap-3.5">
@@ -528,30 +491,6 @@ function RestaurantMenuContent() {
           )}
         </section>
       </div>
-
-      {/* Floating black ITEMS FAB */}
-      <button
-        type="button"
-        onClick={() => {
-          setDishQuery("");
-          setFilterVeg(false);
-          setFilterNonVeg(false);
-          setFilterTopRated(false);
-          setFilterBogo(false);
-          setFilterBestseller(false);
-          recommendedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-          showToast(`Showing all ${THEOBROMA_DISHES.length} recommended items`);
-        }}
-        aria-label="Jump to menu items"
-        className={`absolute right-4 z-20 flex h-13 w-13 flex-col items-center justify-center rounded-full bg-[#111214] text-white shadow-[0_6px_18px_rgba(2,6,12,0.3)] transition-all ${
-          totals.itemCount > 0 ? "bottom-[104px]" : "bottom-5"
-        }`}
-      >
-        <BookOpen className="h-4 w-4" />
-        <span className="mt-0.5 text-[8px] font-extrabold tracking-wider">
-          ITEMS
-        </span>
-      </button>
 
       <CartBar itemCount={totals.itemCount} />
 

@@ -40,13 +40,13 @@ export function PrivacySheet({
           >
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line md:hidden" />
             <span className="inline-block rounded-full bg-swiggy-soft px-2.5 py-1 text-[11px] font-bold text-swiggy-orange">
-              Sifarish · Account Privacy
+              Account privacy
             </span>
             <h2 className="mt-2.5 text-xl font-extrabold text-ink">
-              Choose your account mode
+              Who can see your picks?
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-muted">
-              Only your star rating &amp; visited tag show up — never your live location or bill. Change anytime in Profile.
+              Only ratings you share are visible — never your bills or live location. Change anytime in Profile.
             </p>
 
             <div className="mt-4 space-y-2.5">
@@ -102,7 +102,7 @@ export function PrivacySheet({
                 <div className="flex-1">
                   <span className="text-sm font-bold text-ink">Public</span>
                   <p className="mt-0.5 text-xs text-muted">
-                    All verified VIT Vellore students can see your shared picks (campus-only).
+                    Verified VIT Vellore students can see your shared picks.
                   </p>
                 </div>
               </button>

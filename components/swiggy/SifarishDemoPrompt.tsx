@@ -116,7 +116,7 @@ export function SifarishDemoPromptProvider({ children }: { children: ReactNode }
                 <div>
                   <span className="inline-flex items-center gap-1 rounded-full bg-white/18 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#fde047]">
                     <Sparkles className="h-3 w-3" />
-                    Sifarish Hackathon Demo
+                    Sifarish Demo
                   </span>
                   <h2 className="mt-2 text-[17.5px] font-black leading-snug">
                     {featureLabel
@@ -136,12 +136,9 @@ export function SifarishDemoPromptProvider({ children }: { children: ReactNode }
 
               <div className="space-y-3.5 p-5">
                 <p className="text-[12.5px] leading-relaxed text-ink-soft">
-                  This Swiggy clone showcases{" "}
-                  <strong className="font-extrabold text-[#6e2170]">Sifarish</strong>{" "}
-                  — our student social dining &amp; ordering experience. Tap the{" "}
-                  <strong className="font-extrabold text-ink">Sifarish</strong> tab in the{" "}
-                  <strong className="font-extrabold text-ink">Food sub-tabs</strong> (or go
-                  via <strong className="font-extrabold text-ink">Account → Student Rewards</strong>).
+                  Explore <strong className="font-extrabold text-[#6e2170]">Sifarish</strong>{" "}
+                  from the <strong className="font-extrabold text-ink">Food sub-tabs</strong> or{" "}
+                  <strong className="font-extrabold text-ink">Account → Student Rewards</strong>.
                 </p>
 
                 <div className="grid grid-cols-2 gap-2.5 pt-1">

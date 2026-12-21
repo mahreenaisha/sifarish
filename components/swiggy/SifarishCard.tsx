@@ -83,7 +83,7 @@ export function SifarishCard({
     offerText ??
     (actionBadge === "delivery"
       ? `${etaRange} · Free delivery`
-      : restaurant.deals[0]?.title ?? `${restaurant.costForTwo} · Dineout`);
+      : restaurant.deals[0]?.title ?? restaurant.costForTwo);
 
   const miniOffer =
     offerText ??
@@ -92,6 +92,11 @@ export function SifarishCard({
       : restaurant.deals[0]?.coverCharge === 0
         ? `${restaurant.deals[0].discountPercentage}% off · Free`
         : restaurant.deals[0]?.title ?? restaurant.costForTwo);
+
+  const countLabel =
+    actionBadge === "delivery"
+      ? `${studentsThisMonth} ordered`
+      : `${studentsThisMonth} diners`;
 
   const displayRating = avgFriendRating ?? restaurant.avgRating;
 
@@ -211,7 +216,9 @@ export function SifarishCard({
                     dark ? "text-[#f47b86]" : "text-swiggy-orange"
                   }`}
                 />
-                {studentsThisMonth ?? 18}+ students
+                {actionBadge === "delivery"
+                  ? `${studentsThisMonth ?? 18}+ ordered`
+                  : `${studentsThisMonth ?? 18}+ diners`}
               </span>
             )}
           </div>
@@ -271,7 +278,7 @@ export function SifarishCard({
           )}
           {studentsThisMonth ? (
             <span className="rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-[2px]">
-              {studentsThisMonth} VIT students
+              {countLabel}
             </span>
           ) : null}
         </div>
@@ -303,7 +310,7 @@ export function SifarishCard({
             <AvatarStack ratings={ratings} dark />
             <span className="text-[11px] font-bold">
               {ratings[0].user.name}
-              {ratings.length > 1 ? ` +${ratings.length - 1}` : ""} rated{" "}
+              {ratings.length > 1 ? ` +${ratings.length - 1}` : ""} ·{" "}
               {displayRating.toFixed(1)}★
             </span>
           </div>
@@ -341,7 +348,7 @@ export function SifarishCard({
                 dark ? "text-white/60" : "text-muted"
               }`}
             >
-              {restaurant.distanceKm.toFixed(1)} km · {restaurant.cuisine.join(" · ")} ·{" "}
+              {restaurant.distanceKm.toFixed(1)} km · {restaurant.cuisine.slice(0, 2).join(", ")} ·{" "}
               {restaurant.costForTwo}
             </p>
           </div>
