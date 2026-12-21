@@ -1,11 +1,13 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Heart,
   ImageIcon,
   MapPin,
@@ -15,6 +17,7 @@ import {
   ShoppingBag,
   Star,
   Utensils,
+  X,
 } from "lucide-react";
 import { RateSheet } from "@/components/RateSheet";
 import { UserAvatar } from "@/components/swiggy/UserAvatar";
@@ -59,10 +62,54 @@ function RestaurantContent() {
   const [restaurant, setRestaurant] = useState<Restaurant | undefined>(fallback);
   const [simulated, setSimulated] = useState(true);
   const [loading, setLoading] = useState(true);
-  const [imgError, setImgError] = useState(false);
+  const [failedPhotos, setFailedPhotos] = useState<Set<string>>(() => new Set());
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const heroScrollRef = useRef<HTMLDivElement | null>(null);
   const [activeTab, setActiveTab] = useState<DetailTab>("offers");
   const [rateOpen, setRateOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  const photos = useMemo(() => {
+    const primary = restaurant?.imageUrl ? [restaurant.imageUrl] : [];
+    return Array.from(new Set([...primary, ...GALLERY_FALLBACKS]));
+  }, [restaurant?.imageUrl]);
+
+  const scrollToPhoto = useCallback(
+    (nextIdx: number) => {
+      const clamped = ((nextIdx % photos.length) + photos.length) % photos.length;
+      setActivePhotoIdx(clamped);
+      const el = heroScrollRef.current;
+      if (el) {
+        el.scrollTo({ left: clamped * el.clientWidth, behavior: "smooth" });
+      }
+    },
+    [photos.length]
+  );
+
+  const markPhotoFailed = useCallback((url: string) => {
+    setFailedPhotos((prev) => {
+      if (prev.has(url)) return prev;
+      const next = new Set(prev);
+      next.add(url);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (lightboxIdx === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxIdx(null);
+      else if (e.key === "ArrowRight")
+        setLightboxIdx((i) => (i === null ? null : (i + 1) % photos.length));
+      else if (e.key === "ArrowLeft")
+        setLightboxIdx((i) =>
+          i === null ? null : (i - 1 + photos.length) % photos.length
+        );
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxIdx, photos.length]);
 
   const liked = hydrated && (likedRestaurantIds?.[currentUserId] ?? []).includes(id);
 
@@ -130,49 +177,93 @@ function RestaurantContent() {
   return (
     <div className="relative flex h-full flex-col bg-[#0d0f12] text-white">
       <div className="flex-1 overflow-y-auto pb-32 no-scrollbar">
-        {/* Hero Image + Floating Nav matching Media (31).jpg */}
-        <div className="relative h-[228px] w-full overflow-hidden bg-[#181b20]">
-          {!imgError ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={restaurant.imageUrl}
-              alt={restaurant.name}
-              onError={() => setImgError(true)}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-[#1c2026] text-white/40">
-              <Utensils className="h-10 w-10" />
-            </div>
-          )}
+        {/* Scrollable Hero Image Carousel + Floating Nav */}
+        <div className="group relative h-[228px] w-full overflow-hidden bg-[#181b20]">
+          <div
+            ref={heroScrollRef}
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              if (el.clientWidth > 0) {
+                const idx = Math.round(el.scrollLeft / el.clientWidth);
+                if (idx !== activePhotoIdx) {
+                  setActivePhotoIdx(Math.max(0, Math.min(photos.length - 1, idx)));
+                }
+              }
+            }}
+            className="flex h-full w-full snap-x snap-mandatory overflow-x-auto no-scrollbar"
+          >
+            {photos.map((url, idx) => (
+              <button
+                key={url}
+                type="button"
+                aria-label={`View photo ${idx + 1} of ${photos.length}`}
+                onClick={() => setLightboxIdx(idx)}
+                className="h-full w-full shrink-0 snap-center cursor-zoom-in focus:outline-none"
+              >
+                {!failedPhotos.has(url) ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={url}
+                    alt={`${restaurant.name} photo ${idx + 1}`}
+                    onError={() => markPhotoFailed(url)}
+                    className="h-full w-full object-cover"
+                    draggable={false}
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-[#1c2026] text-white/40">
+                    <Utensils className="h-10 w-10" />
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
 
           <div
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "linear-gradient(to bottom, rgba(13,15,18,0.65) 0%, rgba(13,15,18,0.12) 45%, rgba(13,15,18,0.92) 100%)",
+                "linear-gradient(to bottom, rgba(13,15,18,0.62) 0%, rgba(13,15,18,0.08) 45%, rgba(13,15,18,0.88) 100%)",
             }}
           />
 
-          <div className="absolute inset-x-0 top-0 flex items-center justify-between px-3.5 pt-3">
+          {/* Prev / Next arrows for mouse & keyboard navigation */}
+          {photos.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Previous photo"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  scrollToPhoto(activePhotoIdx - 1);
+                }}
+                className="absolute top-1/2 left-2.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition-colors hover:bg-black/75"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next photo"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  scrollToPhoto(activePhotoIdx + 1);
+                }}
+                className="absolute top-1/2 right-2.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition-colors hover:bg-black/75"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </>
+          )}
+
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between px-3.5 pt-3">
             <button
               type="button"
               aria-label="Back"
               onClick={() => router.back()}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md"
+              className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md"
             >
               <ArrowLeft className="h-4.5 w-4.5" />
             </button>
-            <div className="flex items-center gap-2">
-              <span
-                className={`rounded-full px-2.5 py-1 text-[10px] font-bold backdrop-blur-md ${
-                  simulated
-                    ? "bg-black/55 text-white/80"
-                    : "bg-[#1ba672]/25 text-[#4ade80]"
-                }`}
-              >
-                {loading ? "Loading…" : simulated ? "Demo data" : "Live MCP"}
-              </span>
+            <div className="pointer-events-auto flex items-center gap-2">
               <button
                 type="button"
                 aria-label={liked ? "Unlike restaurant" : "Like restaurant"}
@@ -207,12 +298,31 @@ function RestaurantContent() {
             </div>
           </div>
 
+          {/* Pagination dots */}
+          {photos.length > 1 && (
+            <div className="absolute bottom-9 left-1/2 flex -translate-x-1/2 items-center gap-1.5">
+              {photos.map((url, idx) => (
+                <button
+                  key={url}
+                  type="button"
+                  aria-label={`Go to photo ${idx + 1}`}
+                  onClick={() => scrollToPhoto(idx)}
+                  className={`h-1.5 rounded-full transition-all ${
+                    idx === activePhotoIdx
+                      ? "w-4 bg-white"
+                      : "w-1.5 bg-white/45 hover:bg-white/75"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => setActiveTab("photos")}
             className="absolute right-3.5 bottom-9 inline-flex items-center gap-1 rounded-lg bg-black/65 px-2 py-1 text-[10.5px] font-bold text-white backdrop-blur-sm hover:bg-black/80"
           >
-            <ImageIcon className="h-3 w-3" /> 1/4
+            <ImageIcon className="h-3 w-3" /> {activePhotoIdx + 1}/{photos.length}
           </button>
         </div>
 
@@ -265,6 +375,17 @@ function RestaurantContent() {
             >
               <Phone className="h-3.5 w-3.5" />
             </button>
+            {!loading && (
+              <span
+                className={`ml-auto rounded-full px-2 py-0.5 text-[9.5px] font-bold ${
+                  simulated
+                    ? "bg-white/8 text-white/55"
+                    : "bg-[#1ba672]/20 text-[#4ade80]"
+                }`}
+              >
+                {simulated ? "Local fixture" : "Live MCP"}
+              </span>
+            )}
           </div>
 
           {/* Tappable circle rating pills (hidden when empty & unratable) */}
@@ -449,16 +570,29 @@ function RestaurantContent() {
             <section className="space-y-3">
               <h2 className="text-[15px] font-extrabold text-white">Photos</h2>
               <div className="grid grid-cols-2 gap-2">
-                {[restaurant.imageUrl, ...GALLERY_FALLBACKS].map((url, i) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                {photos.map((url, i) => (
+                  <button
                     key={url}
-                    src={url}
-                    alt={`${restaurant.name} photo ${i + 1}`}
-                    className={`w-full rounded-2xl object-cover ${
+                    type="button"
+                    onClick={() => setLightboxIdx(i)}
+                    className={`overflow-hidden rounded-2xl bg-[#181b20] focus:outline-none ${
                       i === 0 ? "col-span-2 h-40" : "h-28"
                     }`}
-                  />
+                  >
+                    {!failedPhotos.has(url) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={url}
+                        alt={`${restaurant.name} photo ${i + 1}`}
+                        onError={() => markPhotoFailed(url)}
+                        className="h-full w-full object-cover transition-transform hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-white/35">
+                        <Utensils className="h-6 w-6" />
+                      </div>
+                    )}
+                  </button>
                 ))}
               </div>
             </section>
@@ -601,6 +735,68 @@ function RestaurantContent() {
           setTimeout(() => setToast(null), 2500);
         }}
       />
+
+      {/* Fullscreen Photo Lightbox */}
+      {lightboxIdx !== null && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Restaurant photo viewer"
+          onClick={() => setLightboxIdx(null)}
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/92 p-4 backdrop-blur-sm"
+        >
+          <div className="flex w-full max-w-[420px] items-center justify-between pb-3 text-white">
+            <span className="text-xs font-bold text-white/80">
+              {restaurant.name} · {lightboxIdx + 1}/{photos.length}
+            </span>
+            <button
+              type="button"
+              aria-label="Close photo viewer"
+              onClick={() => setLightboxIdx(null)}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex w-full max-w-[420px] items-center justify-center"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={photos[lightboxIdx]}
+              alt={`${restaurant.name} photo ${lightboxIdx + 1}`}
+              className="max-h-[65vh] w-full rounded-2xl object-contain"
+            />
+            {photos.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Previous photo"
+                  onClick={() =>
+                    setLightboxIdx(
+                      (lightboxIdx - 1 + photos.length) % photos.length
+                    )
+                  }
+                  className="absolute left-2 flex h-9 w-9 items-center justify-center rounded-full bg-black/65 text-white hover:bg-black/85"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next photo"
+                  onClick={() =>
+                    setLightboxIdx((lightboxIdx + 1) % photos.length)
+                  }
+                  className="absolute right-2 flex h-9 w-9 items-center justify-center rounded-full bg-black/65 text-white hover:bg-black/85"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
