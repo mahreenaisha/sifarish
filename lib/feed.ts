@@ -134,16 +134,21 @@ function getAggregateCount(restaurantId: string, visitType?: VisitType): number 
   return agg.studentsThisMonth;
 }
 
-export function buildFriendsFeed(ctx: FeedContext): FriendsFeedItem[] {
+function getEffectiveFriendIds(ctx: FeedContext): Set<string> {
   const friendIds = getFriendsOf(ctx.viewerId, ctx.acceptedFriendIds);
-  // If viewing as Riya, respect whether Aanya still has Riya in her accepted friends list
-  if (
-    ctx.viewerId !== ctx.currentUserId &&
-    ctx.acceptedFriendIds &&
-    ctx.acceptedFriendIds.includes(ctx.viewerId)
-  ) {
-    friendIds.add(ctx.currentUserId);
+  // When viewing as another user, respect whether the current user still accepts them as a friend
+  if (ctx.viewerId !== ctx.currentUserId && ctx.acceptedFriendIds) {
+    if (ctx.acceptedFriendIds.includes(ctx.viewerId)) {
+      friendIds.add(ctx.currentUserId);
+    } else {
+      friendIds.delete(ctx.currentUserId);
+    }
   }
+  return friendIds;
+}
+
+export function buildFriendsFeed(ctx: FeedContext): FriendsFeedItem[] {
+  const friendIds = getEffectiveFriendIds(ctx);
 
   const allVisits = [...ctx.myRatings, ...SEED_VISITS];
   const byRestaurant = new Map<string, FriendRatingBadge[]>();
@@ -250,14 +255,7 @@ export function getFriendsVisitedForRestaurant(
   restaurantId: string,
   ctx: FeedContext
 ): FriendRatingBadge[] {
-  const friendIds = getFriendsOf(ctx.viewerId, ctx.acceptedFriendIds);
-  if (
-    ctx.viewerId !== ctx.currentUserId &&
-    ctx.acceptedFriendIds &&
-    ctx.acceptedFriendIds.includes(ctx.viewerId)
-  ) {
-    friendIds.add(ctx.currentUserId);
-  }
+  const friendIds = getEffectiveFriendIds(ctx);
 
   const allVisits = [...ctx.myRatings, ...SEED_VISITS];
   const result: FriendRatingBadge[] = [];
