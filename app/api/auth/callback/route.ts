@@ -5,6 +5,7 @@ import {
   COOKIE_PKCE,
   COOKIE_REFRESH,
   exchangeCodeForTokens,
+  formatOAuthError,
 } from "@/lib/mcp/oauth";
 
 interface PkceCookieData {
@@ -75,7 +76,8 @@ export async function GET(req: NextRequest) {
 
     return response;
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "OAuth callback failed";
+    const msg = formatOAuthError(err, "OAuth callback failed");
+    console.error("[swiggy-mcp] /api/auth/callback failed:", msg);
     return NextResponse.redirect(
       new URL(`/settings?authError=${encodeURIComponent(msg)}`, req.nextUrl.origin)
     );

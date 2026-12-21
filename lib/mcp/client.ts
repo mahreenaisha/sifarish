@@ -1,6 +1,11 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { DINEOUT_MCP_URL, refreshSwiggyToken, type TokenPayload } from "./oauth";
+import {
+  DINEOUT_MCP_URL,
+  ensureSystemCaTrust,
+  refreshSwiggyToken,
+  type TokenPayload,
+} from "./oauth";
 import { parseMcpToolResult, type ParsedMcpResult } from "./parse";
 
 export class NeedsAuthError extends Error {
@@ -31,6 +36,7 @@ async function invokeOnce(
   toolName: string,
   args: Record<string, unknown>
 ): Promise<ParsedMcpResult> {
+  ensureSystemCaTrust();
   const client = new Client({
     name: "sifarish-prototype",
     version: "0.1.0",

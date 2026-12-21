@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   COOKIE_PKCE,
   SWIGGY_MCP_BASE,
+  formatOAuthError,
   generatePkcePair,
   getOrRegisterClientId,
 } from "@/lib/mcp/oauth";
@@ -38,7 +39,8 @@ export async function GET(req: NextRequest) {
 
     return response;
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "OAuth start failed";
+    const msg = formatOAuthError(err, "OAuth start failed");
+    console.error("[swiggy-mcp] /api/auth/login failed:", msg);
     return NextResponse.redirect(
       new URL(`/settings?authError=${encodeURIComponent(msg)}`, req.nextUrl.origin)
     );

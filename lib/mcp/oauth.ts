@@ -1,9 +1,55 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import tls from "node:tls";
 
 export const SWIGGY_MCP_BASE = "https://mcp.swiggy.com";
 export const DINEOUT_MCP_URL = `${SWIGGY_MCP_BASE}/dineout`;
+
+let systemCaInitialized = false;
+
+/**
+ * Ensures Node's TLS stack trusts OS system root certificates alongside bundled defaults.
+ * Needed on corporate/WSL networks whose proxy serves an updated root CA from the OS store.
+ */
+export function ensureSystemCaTrust(): void {
+  if (systemCaInitialized) return;
+  systemCaInitialized = true;
+  try {
+    const tlsAny = tls as unknown as {
+      getCACertificates?: (type: "default" | "system") => string[];
+      setDefaultCACertificates?: (certs: string[]) => void;
+    };
+    if (
+      typeof tlsAny.getCACertificates === "function" &&
+      typeof tlsAny.setDefaultCACertificates === "function"
+    ) {
+      const merged = Array.from(
+        new Set([
+          ...tlsAny.getCACertificates("default"),
+          ...tlsAny.getCACertificates("system"),
+        ])
+      );
+      tlsAny.setDefaultCACertificates(merged);
+    }
+  } catch {
+    // Non-fatal: continue with default TLS trust store.
+  }
+}
+
+export function formatOAuthError(err: unknown, fallback: string): string {
+  if (err instanceof Error) {
+    const cause = err.cause as { code?: string; message?: string } | undefined;
+    if (cause?.code || cause?.message) {
+      const detail = [cause.code, cause.message].filter(Boolean).join(": ");
+      return `${err.message} (${detail})`;
+    }
+    return err.message;
+  }
+  return fallback;
+}
+
+ensureSystemCaTrust();
 
 export const COOKIE_ACCESS = "swiggy_mcp_access";
 export const COOKIE_REFRESH = "swiggy_mcp_refresh";
@@ -35,6 +81,7 @@ export function generatePkcePair() {
 }
 
 export async function getOrRegisterClientId(redirectUri: string): Promise<string> {
+  ensureSystemCaTrust();
   try {
     const raw = await fs.readFile(CLIENT_CACHE_PATH, "utf8");
     const cached = JSON.parse(raw) as CachedClient;
@@ -83,6 +130,7 @@ export async function exchangeCodeForTokens(params: {
   redirectUri: string;
   clientId?: string;
 }): Promise<TokenPayload> {
+  ensureSystemCaTrust();
   const res = await fetch(`${SWIGGY_MCP_BASE}/auth/token`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -114,13 +162,18 @@ export async function exchangeCodeForTokens(params: {
   };
 }
 
-export async function refreshSwiggyToken(refreshToken: string): Promise<TokenPayload> {
+export async function refreshSwiggyToken(
+  refreshToken: string,
+  clientId?: string
+): Promise<TokenPayload> {
+  ensureSystemCaTrust();
   const res = await fetch(`${SWIGGY_MCP_BASE}/auth/token`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       grant_type: "refresh_token",
       refresh_token: refreshToken,
+      ...(clientId ? { client_id: clientId } : {}),
     }),
   });
 
