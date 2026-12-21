@@ -200,11 +200,11 @@ function TrendingContent() {
               <SifarishCard
                 variant="full-vertical"
                 restaurant={item.restaurant}
-                href={
+                href={demoHref(
                   mode === "delivery"
                     ? `/restaurant-menu/${item.restaurant.id}`
-                    : demoHref(`/restaurant/${item.restaurant.id}`)
-                }
+                    : `/restaurant/${item.restaurant.id}`
+                )}
                 ratings={item.ratings}
                 avgFriendRating={item.avgFriendRating}
                 studentsThisMonth={item.studentsThisMonth}

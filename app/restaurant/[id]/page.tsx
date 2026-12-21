@@ -18,21 +18,29 @@ import {
 } from "lucide-react";
 import { RateSheet } from "@/components/RateSheet";
 import { UserAvatar } from "@/components/swiggy/UserAvatar";
-import { RESTAURANTS, getRestaurantById } from "@/lib/data";
+import { RESTAURANTS, getRestaurantById, getSeedLikesForUser, getUserById } from "@/lib/data";
 import { fetchRestaurantDetails } from "@/lib/dineout-api";
-import { getFriendsVisitedForRestaurant } from "@/lib/feed";
+import { getFriendsVisitedForRestaurant, resolveUserProfile } from "@/lib/feed";
 import { useDemoHref } from "@/lib/nav";
 import { useSifarishStore } from "@/lib/store";
+import { useHydrated } from "@/lib/useHydrated";
 import { canRate, getRateVisitType } from "@/lib/verify";
 import type { Restaurant } from "@/lib/types";
 
 type DetailTab = "offers" | "menu" | "photos" | "amenities" | "similar";
+
+const GALLERY_FALLBACKS = [
+  "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80",
+  "https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=900&q=80",
+  "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=80",
+];
 
 function RestaurantContent() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const id = params.id;
   const demoHref = useDemoHref();
+  const hydrated = useHydrated();
 
   const {
     currentUserId,
@@ -40,9 +48,11 @@ function RestaurantContent() {
     privacy,
     friendIds,
     profileOverrides,
+    likedRestaurantIds,
     bookings,
     deliveryOrders,
     myRatings,
+    toggleLikeRestaurant,
   } = useSifarishStore();
 
   const fallback = getRestaurantById(id);
@@ -51,9 +61,24 @@ function RestaurantContent() {
   const [loading, setLoading] = useState(true);
   const [imgError, setImgError] = useState(false);
   const [activeTab, setActiveTab] = useState<DetailTab>("offers");
-  const [liked, setLiked] = useState(false);
   const [rateOpen, setRateOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  const liked = hydrated && (likedRestaurantIds?.[currentUserId] ?? []).includes(id);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2000);
+  };
+
+  const friendsWhoLiked = useMemo(
+    () =>
+      (hydrated ? friendIds : [])
+        .filter((fid) => getSeedLikesForUser(fid).includes(id))
+        .map((fid) => resolveUserProfile(getUserById(fid), profileOverrides[fid]))
+        .filter((u): u is NonNullable<typeof u> => Boolean(u)),
+    [hydrated, friendIds, id, profileOverrides]
+  );
 
   useEffect(() => {
     let active = true;
@@ -159,9 +184,19 @@ function RestaurantContent() {
               </span>
               <button
                 type="button"
-                aria-label="Save restaurant"
-                onClick={() => setLiked((v) => !v)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md"
+                aria-label={liked ? "Unlike restaurant" : "Like restaurant"}
+                aria-pressed={liked}
+                onClick={() => {
+                  const nowLiked = toggleLikeRestaurant(id);
+                  showToast(
+                    nowLiked
+                      ? "Added to your Liked spots"
+                      : "Removed from Liked spots"
+                  );
+                }}
+                className={`flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition-transform active:scale-90 ${
+                  liked ? "bg-white/95 text-[#f43f5e]" : "bg-black/55 text-white"
+                }`}
               >
                 <Heart
                   className={`h-4 w-4 ${liked ? "fill-[#f43f5e] text-[#f43f5e]" : ""}`}
@@ -170,9 +205,13 @@ function RestaurantContent() {
               <button
                 type="button"
                 aria-label="Share restaurant"
-                onClick={() => {
-                  setToast("Restaurant link copied (demo)");
-                  setTimeout(() => setToast(null), 1800);
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(window.location.href);
+                    showToast("Restaurant link copied");
+                  } catch {
+                    showToast("Share link ready (demo)");
+                  }
                 }}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md"
               >
@@ -181,9 +220,13 @@ function RestaurantContent() {
             </div>
           </div>
 
-          <span className="absolute right-3.5 bottom-9 inline-flex items-center gap-1 rounded-lg bg-black/65 px-2 py-1 text-[10.5px] font-bold text-white backdrop-blur-sm">
-            <ImageIcon className="h-3 w-3" /> 1/8
-          </span>
+          <button
+            type="button"
+            onClick={() => setActiveTab("photos")}
+            className="absolute right-3.5 bottom-9 inline-flex items-center gap-1 rounded-lg bg-black/65 px-2 py-1 text-[10.5px] font-bold text-white backdrop-blur-sm hover:bg-black/80"
+          >
+            <ImageIcon className="h-3 w-3" /> 1/4
+          </button>
         </div>
 
         {/* Overlapping Dark Summary Card matching Media (31).jpg */}
@@ -217,12 +260,24 @@ function RestaurantContent() {
               <span className="text-[#34d399]">Open</span>
               <span className="text-white/70">· {restaurant.timings}</span>
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#252a32] text-white/85">
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(restaurant.address)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open directions"
+              onClick={() => showToast("Opening directions in Maps")}
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#252a32] text-white/85 hover:bg-[#323945]"
+            >
               <Navigation className="h-3.5 w-3.5" />
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#252a32] text-white/85">
+            </a>
+            <button
+              type="button"
+              aria-label="Call restaurant"
+              onClick={() => showToast(`Demo call · ${restaurant.name}`)}
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#252a32] text-white/85 hover:bg-[#323945]"
+            >
               <Phone className="h-3.5 w-3.5" />
-            </span>
+            </button>
           </div>
 
           {/* Sifarish Friends Visited / Ordered Strip */}
@@ -270,6 +325,21 @@ function RestaurantContent() {
               <p className="mt-1.5 text-[11.5px] text-white/50">
                 No friends from your circle have shared a rating here yet.
               </p>
+            )}
+
+            {friendsWhoLiked.length > 0 && (
+              <div className="mt-2.5 flex items-center gap-1.5 text-[10.5px] font-semibold text-white/70">
+                <Heart className="h-3 w-3 shrink-0 fill-[#f43f5e] text-[#f43f5e]" />
+                <span className="truncate">
+                  Liked by{" "}
+                  <strong className="font-bold text-white">
+                    {friendsWhoLiked.map((u) => u.name).slice(0, 2).join(", ")}
+                  </strong>
+                  {friendsWhoLiked.length > 2
+                    ? ` +${friendsWhoLiked.length - 2} more`
+                    : ""}
+                </span>
+              </div>
             )}
           </div>
         </div>
@@ -338,7 +408,7 @@ function RestaurantContent() {
               </div>
               {restaurant.supportsDelivery && (
                 <Link
-                  href={`/restaurant-menu/${restaurant.id}`}
+                  href={demoHref(`/restaurant-menu/${restaurant.id}`)}
                   className="flex items-center justify-between rounded-2xl border border-[#fc8019]/30 bg-[#fc8019]/12 px-4 py-3.5"
                 >
                   <div className="flex items-center gap-3">
@@ -400,7 +470,7 @@ function RestaurantContent() {
               </div>
               {restaurant.supportsDelivery && (
                 <Link
-                  href={`/restaurant-menu/${restaurant.id}`}
+                  href={demoHref(`/restaurant-menu/${restaurant.id}`)}
                   className="block rounded-2xl bg-[#fc8019] py-3 text-center text-xs font-extrabold text-white"
                 >
                   Open full Order Online menu
@@ -414,11 +484,11 @@ function RestaurantContent() {
             <section className="space-y-3">
               <h2 className="text-[15px] font-extrabold text-white">Photos</h2>
               <div className="grid grid-cols-2 gap-2">
-                {[0, 1, 2, 3].map((i) => (
+                {[restaurant.imageUrl, ...GALLERY_FALLBACKS].map((url, i) => (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    key={i}
-                    src={restaurant.imageUrl}
+                    key={url}
+                    src={url}
                     alt={`${restaurant.name} photo ${i + 1}`}
                     className={`w-full rounded-2xl object-cover ${
                       i === 0 ? "col-span-2 h-40" : "h-28"
@@ -528,7 +598,7 @@ function RestaurantContent() {
           </Link>
           {restaurant.supportsDelivery ? (
             <Link
-              href={`/restaurant-menu/${restaurant.id}`}
+              href={demoHref(`/restaurant-menu/${restaurant.id}`)}
               className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#1ba672] py-3.5 text-[13.5px] font-extrabold text-white hover:bg-[#159363]"
             >
               <ShoppingBag className="h-4 w-4" />

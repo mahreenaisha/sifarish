@@ -1,17 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   BadgePercent,
   BookOpen,
   CheckCircle2,
   ChevronDown,
-  MoreVertical,
+  Heart,
+  Share2,
   Star,
-  UserPlus,
 } from "lucide-react";
 import { RateSheet } from "@/components/RateSheet";
 import { CartBar } from "@/components/swiggy/CartBar";
@@ -25,17 +25,21 @@ import {
   getSwiggyRestaurant,
 } from "@/data/swiggy/catalog";
 import type { SwiggyDish } from "@/data/swiggy/types";
-import { getRestaurantById } from "@/lib/data";
-import { getFriendsVisitedForRestaurant } from "@/lib/feed";
+import { getRestaurantById, getSeedLikesForUser, getUserById } from "@/lib/data";
+import { getFriendsVisitedForRestaurant, resolveUserProfile } from "@/lib/feed";
 import { useDemoHref } from "@/lib/nav";
 import { useSifarishStore } from "@/lib/store";
 import { getCartTotals, useSwiggyStore } from "@/lib/swiggy-store";
+import { useHydrated } from "@/lib/useHydrated";
 import { canRate } from "@/lib/verify";
 
-export default function RestaurantMenuPage() {
+function RestaurantMenuContent() {
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const demoHref = useDemoHref();
+  const hydrated = useHydrated();
+  const recommendedRef = useRef<HTMLElement>(null);
   const restaurant = getSwiggyRestaurant(params.id);
   const sifarishRestaurant = getRestaurantById(params.id);
 
@@ -45,9 +49,11 @@ export default function RestaurantMenuPage() {
     privacy,
     friendIds,
     profileOverrides,
+    likedRestaurantIds,
     bookings,
     deliveryOrders,
     myRatings,
+    toggleLikeRestaurant,
   } = useSifarishStore();
 
   const [offerIdx, setOfferIdx] = useState(0);
@@ -58,8 +64,33 @@ export default function RestaurantMenuPage() {
   const [filterBogo, setFilterBogo] = useState(false);
   const [filterBestseller, setFilterBestseller] = useState(false);
   const [customizing, setCustomizing] = useState<SwiggyDish | null>(null);
-  const [rateOpen, setRateOpen] = useState(false);
+  const [rateOpen, setRateOpen] = useState(searchParams.get("rate") === "1");
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (searchParams.get("rate") === "1" && sifarishRestaurant) {
+      setRateOpen(true);
+    }
+  }, [searchParams, sifarishRestaurant]);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2000);
+  };
+
+  const liked = Boolean(
+    hydrated &&
+      sifarishRestaurant &&
+      (likedRestaurantIds?.[currentUserId] ?? []).includes(sifarishRestaurant.id)
+  );
+
+  const friendsWhoLiked = useMemo(() => {
+    if (!hydrated || !sifarishRestaurant) return [];
+    return friendIds
+      .filter((fid) => getSeedLikesForUser(fid).includes(sifarishRestaurant.id))
+      .map((fid) => resolveUserProfile(getUserById(fid), profileOverrides[fid]))
+      .filter((u): u is NonNullable<typeof u> => Boolean(u));
+  }, [hydrated, sifarishRestaurant, friendIds, profileOverrides]);
 
   const { cart, addToCart, decrementItem } = useSwiggyStore();
   const totals = getCartTotals(cart);
@@ -168,10 +199,45 @@ export default function RestaurantMenuPage() {
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10">
-                <UserPlus className="h-4 w-4" />
-              </span>
-              <MoreVertical className="h-5 w-5 text-white/90" />
+              {sifarishRestaurant && (
+                <button
+                  type="button"
+                  aria-label={liked ? "Unlike restaurant" : "Like restaurant"}
+                  aria-pressed={liked}
+                  onClick={() => {
+                    const nowLiked = toggleLikeRestaurant(sifarishRestaurant.id);
+                    showToast(
+                      nowLiked
+                        ? "Added to your Liked spots"
+                        : "Removed from Liked spots"
+                    );
+                  }}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full border transition-transform active:scale-90 ${
+                    liked
+                      ? "border-white bg-white text-[#f43f5e]"
+                      : "border-white/25 bg-white/10 text-white"
+                  }`}
+                >
+                  <Heart
+                    className={`h-4 w-4 ${liked ? "fill-[#f43f5e]" : ""}`}
+                  />
+                </button>
+              )}
+              <button
+                type="button"
+                aria-label="Share menu"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(window.location.href);
+                    showToast("Menu link copied");
+                  } catch {
+                    showToast("Menu link ready (demo)");
+                  }
+                }}
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
 
@@ -303,6 +369,20 @@ export default function RestaurantMenuPage() {
                 No friends from your circle have ordered delivery here yet.
               </p>
             )}
+            {friendsWhoLiked.length > 0 && (
+              <div className="mt-2 flex items-center gap-1.5 text-[10.5px] font-semibold text-ink-soft">
+                <Heart className="h-3 w-3 shrink-0 fill-[#f43f5e] text-[#f43f5e]" />
+                <span className="truncate">
+                  Liked by{" "}
+                  <strong className="font-bold text-ink">
+                    {friendsWhoLiked.map((u) => u.name).slice(0, 2).join(", ")}
+                  </strong>
+                  {friendsWhoLiked.length > 2
+                    ? ` +${friendsWhoLiked.length - 2} more`
+                    : ""}
+                </span>
+              </div>
+            )}
           </section>
         )}
 
@@ -419,7 +499,7 @@ export default function RestaurantMenuPage() {
         </div>
 
         {/* Recommended 2-Column Dish Grid */}
-        <section className="px-4 pt-4">
+        <section ref={recommendedRef} className="px-4 pt-4">
           <div className="flex items-center justify-between">
             <h2 className="text-[16px] font-extrabold text-ink">
               Recommended ({dishes.length})
@@ -452,8 +532,17 @@ export default function RestaurantMenuPage() {
       {/* Floating black ITEMS FAB */}
       <button
         type="button"
-        onClick={() => setDishQuery("")}
-        aria-label="Menu items"
+        onClick={() => {
+          setDishQuery("");
+          setFilterVeg(false);
+          setFilterNonVeg(false);
+          setFilterTopRated(false);
+          setFilterBogo(false);
+          setFilterBestseller(false);
+          recommendedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+          showToast(`Showing all ${THEOBROMA_DISHES.length} recommended items`);
+        }}
+        aria-label="Jump to menu items"
         className={`absolute right-4 z-20 flex h-13 w-13 flex-col items-center justify-center rounded-full bg-[#111214] text-white shadow-[0_6px_18px_rgba(2,6,12,0.3)] transition-all ${
           totals.itemCount > 0 ? "bottom-[104px]" : "bottom-5"
         }`}
@@ -484,17 +573,24 @@ export default function RestaurantMenuPage() {
           visitType="delivery"
           onClose={() => setRateOpen(false)}
           onSubmitted={({ earnedPoints, capReached, rating }) => {
-            setToast(
+            showToast(
               earnedPoints > 0
                 ? `Saved ${rating}★ · +${earnedPoints} points added!`
                 : capReached
                   ? `Saved ${rating}★ · Weekly points cap reached (5/5)`
                   : `Updated your ${rating}★ rating`
             );
-            setTimeout(() => setToast(null), 2500);
           }}
         />
       )}
     </div>
+  );
+}
+
+export default function RestaurantMenuPage() {
+  return (
+    <Suspense fallback={<div className="p-4 text-sm text-muted">Loading menu...</div>}>
+      <RestaurantMenuContent />
+    </Suspense>
   );
 }

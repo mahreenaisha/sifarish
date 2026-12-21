@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { SEED_LIKES } from "./data";
 import {
   POINTS_PER_RATING,
   WEEKLY_RATING_CAP,
@@ -68,6 +69,7 @@ export interface SifarishState {
   incomingRequests: string[];
   sentRequests: string[];
   profileOverrides: Record<string, UserProfileOverride>;
+  likedRestaurantIds: Record<string, string[]>;
   bookings: BookingRecord[];
   deliveryOrders: DeliveryOrderRecord[];
   myRatings: Visit[];
@@ -82,6 +84,7 @@ export interface SifarishState {
   setViewAsUserId: (userId: string | null) => void;
   setLiveBooking: (live: boolean) => void;
   updateProfile: (patch: UserProfileOverride) => void;
+  toggleLikeRestaurant: (restaurantId: string) => boolean;
   acceptFriendRequest: (userId: string) => void;
   declineFriendRequest: (userId: string) => void;
   removeFriend: (userId: string) => void;
@@ -113,6 +116,10 @@ const DEFAULT_STATE = {
   incomingRequests: INITIAL_REQUESTS,
   sentRequests: [] as string[],
   profileOverrides: {} as Record<string, UserProfileOverride>,
+  likedRestaurantIds: {
+    me: SEED_LIKES.me ?? [],
+    newbie: [],
+  } as Record<string, string[]>,
   bookings: [] as BookingRecord[],
   deliveryOrders: [] as DeliveryOrderRecord[],
   myRatings: [] as Visit[],
@@ -154,6 +161,23 @@ export const useSifarishStore = create<SifarishState>()(
             },
           },
         })),
+
+      toggleLikeRestaurant: (restaurantId) => {
+        const state = get();
+        const userId = state.currentUserId;
+        const current = state.likedRestaurantIds?.[userId] ?? [];
+        const exists = current.includes(restaurantId);
+        const next = exists
+          ? current.filter((id) => id !== restaurantId)
+          : [restaurantId, ...current];
+        set({
+          likedRestaurantIds: {
+            ...state.likedRestaurantIds,
+            [userId]: next,
+          },
+        });
+        return !exists;
+      },
 
       acceptFriendRequest: (userId) =>
         set((s) => ({
@@ -307,7 +331,7 @@ export const useSifarishStore = create<SifarishState>()(
       resetDemo: () => set({ ...DEFAULT_STATE }),
     }),
     {
-      name: "sifarish-demo-v3",
+      name: "sifarish-demo-v4",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         studentRewardsVerified: state.studentRewardsVerified,
@@ -320,6 +344,7 @@ export const useSifarishStore = create<SifarishState>()(
         incomingRequests: state.incomingRequests,
         sentRequests: state.sentRequests,
         profileOverrides: state.profileOverrides,
+        likedRestaurantIds: state.likedRestaurantIds,
         bookings: state.bookings,
         deliveryOrders: state.deliveryOrders,
         myRatings: state.myRatings,

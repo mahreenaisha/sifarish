@@ -9,6 +9,7 @@ import { DishCard } from "@/components/swiggy/DishCard";
 import { MockImage } from "@/components/swiggy/MockImage";
 import { SwiggyRestaurantCard } from "@/components/swiggy/RestaurantCard";
 import { SearchBar, VegToggle } from "@/components/swiggy/SearchBar";
+import { useNonSifarishGuard } from "@/components/swiggy/SifarishDemoPrompt";
 import {
   BAKINGO_SEARCH_DISHES,
   SWIGGY_RESTAURANTS,
@@ -19,6 +20,7 @@ import { getCartTotals, useSwiggyStore } from "@/lib/swiggy-store";
 function SearchContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const guardNonSifarish = useNonSifarishGuard();
   const initialQuery = searchParams.get("q") ?? "Cake";
 
   const [query, setQuery] = useState(initialQuery);
@@ -62,12 +64,16 @@ function SearchContent() {
   const bakingo = SWIGGY_RESTAURANTS[3];
 
   return (
-    <div className="flex h-full flex-col bg-white">
+    <div
+      onClickCapture={guardNonSifarish}
+      className="flex h-full flex-col bg-white"
+    >
       {/* Top Search Header */}
       <header className="shrink-0 bg-white px-3.5 pt-3 pb-2">
         <div className="flex items-center gap-2">
           <button
             type="button"
+            data-sifarish-entry="true"
             aria-label="Back"
             onClick={() => router.back()}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface"

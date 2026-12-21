@@ -11,6 +11,7 @@ import { HomeOffersView } from "@/components/swiggy/HomeOffersView";
 import { SearchBar, VegToggle } from "@/components/swiggy/SearchBar";
 import { SubTabBar } from "@/components/swiggy/SubTabBar";
 import { VerticalSwitcher } from "@/components/swiggy/VerticalSwitcher";
+import { useNonSifarishGuard } from "@/components/swiggy/SifarishDemoPrompt";
 import { useSwiggyStore } from "@/lib/swiggy-store";
 import type { FoodSubTabId, VerticalTabId } from "@/data/swiggy/types";
 
@@ -26,6 +27,7 @@ export default function HomePage() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [verticalNote, setVerticalNote] = useState<string | null>(null);
+  const guardNonSifarish = useNonSifarishGuard();
 
   const {
     activeSubTab,
@@ -81,7 +83,10 @@ export default function HomePage() {
         : "food";
 
   return (
-    <div className="relative flex h-full flex-col bg-white">
+    <div
+      onClickCapture={guardNonSifarish}
+      className="relative flex h-full flex-col bg-white"
+    >
       {/* Sticky white SubTabBar appears when scrolled past hero (matches screenshots #3, #9, #10) */}
       {scrolled && (
         <div className="absolute inset-x-0 top-0 z-30 bg-white">
@@ -103,7 +108,11 @@ export default function HomePage() {
         <header style={{ background: headerGradient }} className="text-white">
           {/* Location + Action pills */}
           <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2">
-            <div className="min-w-0">
+            <button
+              type="button"
+              aria-label="Change location"
+              className="min-w-0 text-left"
+            >
               <div className="flex items-center gap-0.5">
                 <span className="text-[15.5px] font-black tracking-tight">PG 2</span>
                 <ChevronDown className="h-4 w-4 text-white/90" strokeWidth={2.5} />
@@ -111,14 +120,19 @@ export default function HomePage() {
               <p className="truncate text-[11px] font-medium text-white/75">
                 Room No. 501, Fifth Floor, Ssm Elite...
               </p>
-            </div>
+            </button>
 
             <div className="flex shrink-0 items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/25 text-[8px] font-black leading-none text-white">
+              <button
+                type="button"
+                aria-label="Free delivery pass"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/25 text-[8px] font-black leading-none text-white"
+              >
                 FREE
-              </span>
+              </button>
               <Link
                 href="/account"
+                data-sifarish-entry="true"
                 aria-label="Open account"
                 className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/30 text-white transition-transform active:scale-95"
               >

@@ -20,6 +20,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { GroupedCard } from "@/components/swiggy/GroupedCardList";
+import { useNonSifarishGuard } from "@/components/swiggy/SifarishDemoPrompt";
 import { UserAvatar } from "@/components/swiggy/UserAvatar";
 import { getUserById } from "@/lib/data";
 import { resolveUserProfile } from "@/lib/feed";
@@ -36,12 +37,14 @@ const QUICK_TILES = [
 export default function AccountPage() {
   const router = useRouter();
   const hydrated = useHydrated();
-  const { currentUserId, studentRewardsVerified, profileOverrides } = useSifarishStore();
+  const guardNonSifarish = useNonSifarishGuard();
+  const { currentUserId, studentRewardsVerified, profileOverrides, likedRestaurantIds } = useSifarishStore();
   const user = resolveUserProfile(
     getUserById(hydrated ? currentUserId : "me"),
     hydrated ? profileOverrides[currentUserId] : undefined
   );
   const isVerified = hydrated && studentRewardsVerified;
+  const likedCount = hydrated ? (likedRestaurantIds?.[currentUserId] ?? []).length : 0;
 
   const menuRows = [
     { id: "hdfc", label: "Swiggy HDFC Bank Credit Card", icon: CreditCard, href: "/payments" },
@@ -62,12 +65,23 @@ export default function AccountPage() {
       subBadge: isVerified ? "VERIFIED" : "UNLOCK",
       icon: GraduationCap,
       href: "/student-rewards",
+      sifarishEntry: true,
     },
-    { id: "saved", label: "Saved", icon: Bookmark, href: "/sifarish" },
+    {
+      id: "saved",
+      label: "Liked on Sifarish",
+      subBadge: likedCount > 0 ? `${likedCount}` : undefined,
+      icon: Bookmark,
+      href: "/sifarish/profile?tab=liked",
+      sifarishEntry: true,
+    },
   ];
 
   return (
-    <div className="relative flex h-full flex-col bg-canvas">
+    <div
+      onClickCapture={guardNonSifarish}
+      className="relative flex h-full flex-col bg-canvas"
+    >
       <div className="flex-1 overflow-y-auto pb-20 no-scrollbar">
         {/* Crimson-coral curved header matching Media (26).jpg */}
         <header
@@ -80,6 +94,7 @@ export default function AccountPage() {
           <div className="flex items-center justify-between">
             <button
               type="button"
+              data-sifarish-entry="true"
               aria-label="Back"
               onClick={() => router.back()}
               className="flex h-8 w-8 items-center justify-center rounded-full text-white hover:bg-white/10"
@@ -87,10 +102,20 @@ export default function AccountPage() {
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-black/20 px-3 py-1 text-[11.5px] font-bold">
+              <button
+                type="button"
+                aria-label="Help"
+                className="rounded-full bg-black/20 px-3 py-1 text-[11.5px] font-bold"
+              >
                 Help
-              </span>
-              <MoreVertical className="h-4.5 w-4.5 text-white/90" />
+              </button>
+              <button
+                type="button"
+                aria-label="Account options"
+                className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/10"
+              >
+                <MoreVertical className="h-4.5 w-4.5 text-white/90" />
+              </button>
             </div>
           </div>
 
@@ -165,6 +190,7 @@ export default function AccountPage() {
                 <Link
                   key={row.id}
                   href={row.href}
+                  data-sifarish-entry={"sifarishEntry" in row && row.sifarishEntry ? "true" : undefined}
                   className="flex items-center justify-between gap-3 border-b border-divider px-4 py-3.5 transition-colors last:border-b-0 hover:bg-surface"
                 >
                   <div className="flex items-center gap-3">
@@ -206,9 +232,10 @@ export default function AccountPage() {
       <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
         <Link
           href="/sifarish"
+          data-sifarish-entry="true"
           className="pointer-events-auto rounded-full bg-[#0d1016] px-5 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-lg"
         >
-          Browse past orders
+          Open Sifarish
         </Link>
       </div>
     </div>

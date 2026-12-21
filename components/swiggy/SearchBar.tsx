@@ -27,6 +27,9 @@ export function SearchBar({
 
   return (
     <div
+      role={readOnly ? "button" : undefined}
+      tabIndex={readOnly ? 0 : undefined}
+      data-demo-label={readOnly ? "Search" : undefined}
       onClick={readOnly ? onClick : undefined}
       className={`flex h-11 flex-1 items-center gap-2 rounded-[14px] px-3 ${
         isSubtle

@@ -10,6 +10,7 @@ import {
   MoreVertical,
   Users,
 } from "lucide-react";
+import { useNonSifarishGuard } from "@/components/swiggy/SifarishDemoPrompt";
 import { useSifarishStore } from "@/lib/store";
 import { useHydrated } from "@/lib/useHydrated";
 
@@ -82,11 +83,15 @@ const BENEFITS = [
 export default function StudentRewardsPage() {
   const router = useRouter();
   const hydrated = useHydrated();
+  const guardNonSifarish = useNonSifarishGuard();
   const { studentRewardsVerified, verifyStudentRewards } = useSifarishStore();
   const verified = hydrated && studentRewardsVerified;
 
   return (
-    <div className="flex h-full flex-col bg-[#f5f6f8]">
+    <div
+      onClickCapture={guardNonSifarish}
+      className="flex h-full flex-col bg-[#f5f6f8]"
+    >
       <div className="flex-1 overflow-y-auto pb-8 no-scrollbar">
         {/* Purple-to-coral wavy header matching Media (27).jpg */}
         <header
@@ -99,13 +104,20 @@ export default function StudentRewardsPage() {
           <div className="flex items-center justify-between">
             <button
               type="button"
+              data-sifarish-entry="true"
               aria-label="Back"
               onClick={() => router.back()}
               className="flex h-8 w-8 items-center justify-center rounded-full text-white hover:bg-white/10"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
-            <MoreVertical className="h-4.5 w-4.5 text-white/90" />
+            <button
+              type="button"
+              aria-label="Student Rewards options"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-white/90 hover:bg-white/10"
+            >
+              <MoreVertical className="h-4.5 w-4.5" />
+            </button>
           </div>
 
           <h1 className="mt-1 text-[22px] font-black tracking-tight">
@@ -153,6 +165,7 @@ export default function StudentRewardsPage() {
                 </div>
                 <Link
                   href="/sifarish"
+                  data-sifarish-entry="true"
                   className="shrink-0 rounded-full bg-swiggy-orange px-3.5 py-1.5 text-[11px] font-extrabold text-white"
                 >
                   Open
@@ -175,6 +188,7 @@ export default function StudentRewardsPage() {
                 </div>
                 <button
                   type="button"
+                  data-sifarish-entry="true"
                   onClick={() => verifyStudentRewards()}
                   className="mt-3 w-full rounded-[12px] bg-swiggy-orange py-2.5 text-[13px] font-extrabold text-white shadow-sm hover:bg-swiggy-hover"
                 >
@@ -185,7 +199,10 @@ export default function StudentRewardsPage() {
           </div>
 
           {/* Refer your friends card */}
-          <div className="flex items-center justify-between gap-3 rounded-[20px] bg-white px-4 py-3.5 shadow-[0_3px_12px_rgba(2,6,12,0.05)]">
+          <button
+            type="button"
+            className="flex w-full items-center justify-between gap-3 rounded-[20px] bg-white px-4 py-3.5 text-left shadow-[0_3px_12px_rgba(2,6,12,0.05)]"
+          >
             <div className="flex items-center gap-3">
               <span className="text-[30px]">🙌</span>
               <div>
@@ -200,7 +217,7 @@ export default function StudentRewardsPage() {
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-swiggy-orange text-white">
               <ChevronRight className="h-4 w-4" strokeWidth={2.8} />
             </span>
-          </div>
+          </button>
 
           {/* Section Title */}
           <div className="flex items-center justify-center gap-2 pt-1">
@@ -214,6 +231,7 @@ export default function StudentRewardsPage() {
           {/* Featured Sifarish Card inside Student Rewards */}
           <Link
             href="/sifarish"
+            data-sifarish-entry="true"
             className="block overflow-hidden rounded-[20px] bg-white shadow-[0_3px_14px_rgba(2,6,12,0.06)]"
           >
             <div
@@ -250,6 +268,7 @@ export default function StudentRewardsPage() {
               <Link
                 key={b.id}
                 href={b.href}
+                data-sifarish-entry={b.id === "dineout" ? "true" : undefined}
                 className="flex flex-col overflow-hidden rounded-[18px] bg-white shadow-[0_2px_10px_rgba(2,6,12,0.05)]"
               >
                 <div
@@ -300,9 +319,12 @@ export default function StudentRewardsPage() {
             ))}
           </div>
 
-          <p className="pt-2 text-center text-[12px] font-extrabold text-swiggy-orange">
+          <button
+            type="button"
+            className="block w-full pt-2 text-center text-[12px] font-extrabold text-swiggy-orange"
+          >
             Frequently Asked Questions ›
-          </p>
+          </button>
         </div>
       </div>
     </div>

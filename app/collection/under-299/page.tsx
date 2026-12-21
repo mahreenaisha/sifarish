@@ -8,6 +8,7 @@ import { CartBar } from "@/components/swiggy/CartBar";
 import { CategoryIconRow } from "@/components/swiggy/CategoryIconRow";
 import { DishCard } from "@/components/swiggy/DishCard";
 import { FilterChipBar } from "@/components/swiggy/FilterChipBar";
+import { useNonSifarishGuard } from "@/components/swiggy/SifarishDemoPrompt";
 import {
   MEALS_CATEGORY_PLATES,
   UNDER_299_CHAAT,
@@ -17,6 +18,7 @@ import { getCartTotals, useSwiggyStore } from "@/lib/swiggy-store";
 
 export default function Under299Page() {
   const router = useRouter();
+  const guardNonSifarish = useNonSifarishGuard();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [vegFilter, setVegFilter] = useState(false);
@@ -28,13 +30,17 @@ export default function Under299Page() {
   const grid = vegFilter ? UNDER_299_GRID.filter((d) => d.veg) : UNDER_299_GRID;
 
   return (
-    <div className="relative flex h-full flex-col bg-white">
+    <div
+      onClickCapture={guardNonSifarish}
+      className="relative flex h-full flex-col bg-white"
+    >
       {/* Sticky white header when scrolled (matches screenshot #12) */}
       {scrolled && (
         <div className="absolute inset-x-0 top-0 z-30 flex items-center justify-between border-b border-divider bg-white px-3.5 py-2.5 shadow-sm">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
+              data-sifarish-entry="true"
               aria-label="Back"
               onClick={() => router.back()}
               className="flex h-8 w-8 items-center justify-center rounded-full text-ink"
@@ -64,6 +70,7 @@ export default function Under299Page() {
           <div className="flex items-center justify-between">
             <button
               type="button"
+              data-sifarish-entry="true"
               aria-label="Back"
               onClick={() => router.back()}
               className="flex h-8 w-8 items-center justify-center rounded-full bg-black/25 text-white"

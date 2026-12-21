@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { BottomNav } from "./BottomNav";
 import { DemoPanel } from "./DemoPanel";
+import { SifarishDemoPromptProvider } from "./swiggy/SifarishDemoPrompt";
 
 const LEGACY_SIFARISH_PREFIXES = ["/points", "/settings"];
 
@@ -22,14 +23,16 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
         }}
         data-phone-shell
       >
-        <div
-          id="phone-viewport"
-          className={`relative flex min-h-dvh flex-1 flex-col bg-white md:min-h-0 ${
-            isLegacyRoute ? "overflow-y-auto no-scrollbar" : "overflow-hidden"
-          }`}
-        >
-          {children}
-        </div>
+        <SifarishDemoPromptProvider>
+          <div
+            id="phone-viewport"
+            className={`relative flex min-h-dvh flex-1 flex-col bg-white md:min-h-0 ${
+              isLegacyRoute ? "overflow-y-auto no-scrollbar" : "overflow-hidden"
+            }`}
+          >
+            {children}
+          </div>
+        </SifarishDemoPromptProvider>
         <Suspense fallback={null}>
           <DemoPanel />
         </Suspense>

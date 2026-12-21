@@ -26,6 +26,12 @@ export default function PaymentsPage() {
   const { recordDeliveryOrder, incognitoMode } = useSifarishStore();
   const [paid, setPaid] = useState(false);
   const [paidRestaurantId, setPaidRestaurantId] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2200);
+  };
 
   const totals = getCartTotals(cart);
   const displayTotal = totals.toPay > 0 ? totals.toPay : 195;
@@ -73,7 +79,7 @@ export default function PaymentsPage() {
               type="button"
               onClick={() => {
                 clearCart();
-                router.push(`/restaurant/${paidRestaurantId}`);
+                router.push(`/restaurant-menu/${paidRestaurantId}?rate=1`);
               }}
               className="w-full rounded-[14px] bg-swiggy-orange py-3.5 text-[14px] font-extrabold text-white"
             >
@@ -159,7 +165,16 @@ export default function PaymentsPage() {
         </div>
 
         {/* Save more with payment offers */}
-        <div className="flex items-center justify-between rounded-[14px] border border-mint-border bg-mint-soft px-3.5 py-2.5 text-[12px] font-bold text-action-green">
+        {toast && (
+          <div className="rounded-xl bg-ink px-3.5 py-2 text-center text-xs font-bold text-white shadow">
+            {toast}
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => showToast("Payment offers are simulated — tap Pay via GooglePay to finish")}
+          className="flex w-full items-center justify-between rounded-[14px] border border-mint-border bg-mint-soft px-3.5 py-2.5 text-[12px] font-bold text-action-green"
+        >
           <span className="flex items-center gap-2">
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-action-green text-white">
               <Percent className="h-3 w-3" strokeWidth={2.8} />
@@ -167,7 +182,7 @@ export default function PaymentsPage() {
             Save more with payment offers
           </span>
           <span className="text-sm">›</span>
-        </div>
+        </button>
 
         {/* Dark Teal Swiggy UPI Banner */}
         <div className="flex items-center justify-between rounded-[20px] bg-gradient-to-r from-[#073d36] via-[#0d5c52] to-[#136f63] px-4 py-4 text-white shadow-sm">
@@ -180,6 +195,7 @@ export default function PaymentsPage() {
             </p>
             <button
               type="button"
+              onClick={() => showToast("Swiggy UPI setup is simulated — use Pay via GooglePay")}
               className="mt-3 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-[#0b4f47]"
             >
               Activate in 10s
@@ -308,6 +324,7 @@ export default function PaymentsPage() {
               />
             ))}
             <GroupedRow
+              onClick={() => showToast("Simulated — select Google Pay above to place order")}
               icon={
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-swiggy-soft text-swiggy-orange">
                   <ChevronDown className="h-4 w-4" />
@@ -330,6 +347,7 @@ export default function PaymentsPage() {
           </h2>
           <GroupedCard>
             <GroupedRow
+              onClick={() => showToast("Card entry is simulated — use Pay via GooglePay")}
               icon={
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-swiggy-soft text-swiggy-orange">
                   <Plus className="h-4 w-4" strokeWidth={2.8} />

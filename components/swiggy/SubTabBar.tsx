@@ -54,16 +54,21 @@ export function SubTabBar({
     >
       {FOOD_SUB_TABS.map((tab) => {
         const isActive = tab.id === active;
+        const isSifarish = tab.id === "sifarish";
         const Icon = tab.icon;
         return (
           <button
             key={tab.id}
             type="button"
+            data-sifarish-entry={isSifarish ? "true" : undefined}
             onClick={() => onChange(tab.id)}
             className={`relative flex shrink-0 flex-col items-center justify-center px-2.5 transition-colors ${
               compact ? "py-2.5" : "pt-2 pb-2"
             }`}
           >
+            {isSifarish && !isActive && (
+              <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#fde047] shadow-[0_0_6px_rgba(253,224,71,0.9)]" />
+            )}
             {!compact && (
               <Icon
                 className={`mb-1 h-[17px] w-[17px] ${

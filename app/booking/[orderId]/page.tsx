@@ -135,8 +135,14 @@ function BookingContent() {
             <button
               type="button"
               aria-label="Share ticket"
-              onClick={() => {
-                setToast("Ticket details copied (demo)");
+              onClick={async () => {
+                const text = `Sifarish Dineout Booking · ${booking.restaurantName} on ${booking.reservationDate} at ${booking.displayTime} (${booking.guestCount} guests) · ID ${booking.orderId}`;
+                try {
+                  await navigator.clipboard.writeText(text);
+                  setToast("Ticket details copied");
+                } catch {
+                  setToast("Ticket details ready (demo)");
+                }
                 setTimeout(() => setToast(null), 1800);
               }}
               className="flex h-8 w-8 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
@@ -234,12 +240,26 @@ function BookingContent() {
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#252a32] text-[#4ade80]">
+                <button
+                  type="button"
+                  aria-label="Call restaurant"
+                  onClick={() => {
+                    setToast(`Demo call · ${booking.restaurantName}`);
+                    setTimeout(() => setToast(null), 1800);
+                  }}
+                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#252a32] text-[#4ade80] hover:bg-[#323945]"
+                >
                   <Phone className="h-3.5 w-3.5" />
-                </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#252a32] text-[#4ade80]">
+                </button>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${booking.restaurantName}, Vellore`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Open directions"
+                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#252a32] text-[#4ade80] hover:bg-[#323945]"
+                >
                   <MapPin className="h-3.5 w-3.5" />
-                </span>
+                </a>
               </div>
             </div>
           </div>

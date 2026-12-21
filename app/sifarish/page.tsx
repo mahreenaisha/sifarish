@@ -39,6 +39,7 @@ function parseCost(costForTwo: string): number {
 const FILTER_CHIPS = [
   { id: "all", label: "All" },
   { id: "friends", label: "Friends only" },
+  { id: "liked", label: "♥ Liked" },
   { id: "free", label: "Free booking" },
   { id: "under600", label: "Under ₹600" },
   { id: "top", label: "4.0+" },
@@ -87,6 +88,7 @@ function SifarishContent() {
     friendIds,
     incomingRequests,
     profileOverrides,
+    likedRestaurantIds,
     bookings,
     myRatings,
     pointsLedger,
@@ -170,9 +172,14 @@ function SifarishContent() {
             };
           });
 
-  const listItems = campusSource.filter((item) =>
-    matchesFilter(item.restaurant, activeFilter)
-  );
+  const myLikedIds = hydrated ? likedRestaurantIds?.[currentUserId] ?? [] : [];
+
+  const listItems = campusSource.filter((item) => {
+    if (activeFilter === "liked") {
+      return myLikedIds.includes(item.restaurant.id);
+    }
+    return matchesFilter(item.restaurant, activeFilter);
+  });
 
   const balance = hydrated ? getPointsBalance(pointsLedger) : 0;
   const reqCount = hydrated ? incomingRequests.length : 0;
@@ -187,9 +194,11 @@ function SifarishContent() {
   const surfaceFill = isDark && !showGate ? "#0d0f12" : "#ffffff";
 
   const getCardHref = (restaurantId: string) =>
-    mode === "delivery"
-      ? `/restaurant-menu/${restaurantId}`
-      : demoHref(`/restaurant/${restaurantId}`);
+    demoHref(
+      mode === "delivery"
+        ? `/restaurant-menu/${restaurantId}`
+        : `/restaurant/${restaurantId}`
+    );
 
   const visibleChips =
     mode === "delivery"
@@ -524,9 +533,11 @@ function SifarishContent() {
                 >
                   {activeFilter === "friends"
                     ? "From your circle"
-                    : mode === "dineout"
-                      ? "Dineout around VIT"
-                      : "Order online near VIT"}
+                    : activeFilter === "liked"
+                      ? "Your liked spots"
+                      : mode === "dineout"
+                        ? "Dineout around VIT"
+                        : "Order online near VIT"}
                 </h2>
                 <Link
                   href={demoHref(`/sifarish/trending?mode=${mode}&scope=campus`)}
@@ -553,13 +564,34 @@ function SifarishContent() {
                   />
                 ))
               ) : (
-                <p
-                  className={`py-6 text-center text-xs ${
-                    isDark ? "text-white/55" : "text-muted"
+                <div
+                  className={`rounded-2xl border border-dashed p-5 text-center text-xs ${
+                    isDark
+                      ? "border-white/15 bg-[#181b20] text-white/60"
+                      : "border-line bg-surface text-muted"
                   }`}
                 >
-                  No spots match this filter yet.
-                </p>
+                  {activeFilter === "liked" ? (
+                    <>
+                      <p className={`font-bold ${isDark ? "text-white" : "text-ink"}`}>
+                        No liked spots in this mode yet
+                      </p>
+                      <p className="mt-1">
+                        Tap the heart on any restaurant card to save it to your Liked grid.
+                      </p>
+                      <Link
+                        href={demoHref("/sifarish/profile?tab=liked")}
+                        className={`mt-3 inline-block rounded-full px-4 py-1.5 text-[11px] font-bold text-white ${
+                          isDark ? "bg-[#6e2170]" : "bg-swiggy-orange"
+                        }`}
+                      >
+                        View all liked
+                      </Link>
+                    </>
+                  ) : (
+                    "No spots match this filter yet."
+                  )}
+                </div>
               )}
             </section>
           </div>

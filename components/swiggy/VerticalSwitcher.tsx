@@ -33,6 +33,7 @@ export function VerticalSwitcher({
           <button
             key={v.id}
             type="button"
+            data-demo-label={v.label}
             onClick={() => onSelect?.(v.id)}
             style={isActive ? { background: themeTint } : undefined}
             className={`relative flex flex-col items-center justify-end rounded-t-[18px] px-1 pt-2 pb-1.5 transition-colors ${

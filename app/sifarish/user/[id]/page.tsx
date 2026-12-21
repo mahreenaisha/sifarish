@@ -1,12 +1,14 @@
 "use client";
 
-import { Suspense, useMemo } from "react";
+import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Check,
   Globe,
+  Grid3x3,
+  Heart,
   Lock,
   ShoppingBag,
   Star,
@@ -16,7 +18,12 @@ import {
   X,
 } from "lucide-react";
 import { UserAvatar } from "@/components/swiggy/UserAvatar";
-import { SEED_VISITS, getRestaurantById, getUserById } from "@/lib/data";
+import {
+  SEED_VISITS,
+  getRestaurantById,
+  getSeedLikesForUser,
+  getUserById,
+} from "@/lib/data";
 import { getFriendsOf, resolveUserProfile } from "@/lib/feed";
 import { useDemoHref } from "@/lib/nav";
 import { useSifarishStore } from "@/lib/store";
@@ -29,17 +36,21 @@ function UserProfileContent() {
   const demoHref = useDemoHref();
   const targetId = params.id;
 
+  const [tab, setTab] = useState<"picks" | "liked">("picks");
+
   const {
     currentUserId,
     friendIds,
     incomingRequests,
     sentRequests,
     profileOverrides,
+    likedRestaurantIds,
     myRatings,
     acceptFriendRequest,
     declineFriendRequest,
     removeFriend,
     sendFriendRequest,
+    toggleLikeRestaurant,
   } = useSifarishStore();
 
   const isMe = hydrated && targetId === currentUserId;
@@ -55,8 +66,16 @@ function UserProfileContent() {
     user && (isMe || isFriend || user.privacy === "public")
   );
 
+  const myLikes = useMemo(
+    () => (hydrated ? likedRestaurantIds?.[currentUserId] ?? [] : []),
+    [hydrated, likedRestaurantIds, currentUserId]
+  );
+
   const friendCount = useMemo(
-    () => (user ? getFriendsOf(user.id, user.id === "me" ? friendIds : undefined).size : 0),
+    () =>
+      user
+        ? getFriendsOf(user.id, user.id === "me" ? friendIds : undefined).size
+        : 0,
     [user, friendIds]
   );
 
@@ -77,11 +96,23 @@ function UserProfileContent() {
         restaurant: getRestaurantById(visit.restaurantId),
       }))
       .filter(
-        (x): x is { visit: typeof source[number]; restaurant: NonNullable<ReturnType<typeof getRestaurantById>> } =>
-          Boolean(x.restaurant)
+        (
+          x
+        ): x is {
+          visit: (typeof source)[number];
+          restaurant: NonNullable<ReturnType<typeof getRestaurantById>>;
+        } => Boolean(x.restaurant)
       )
       .sort((a, b) => b.visit.date.localeCompare(a.visit.date));
   }, [user, canViewPicks, myRatings, isMe]);
+
+  const likedSpots = useMemo(() => {
+    if (!user || !canViewPicks) return [];
+    const ids = isMe ? myLikes : getSeedLikesForUser(user.id);
+    return ids
+      .map((rid) => getRestaurantById(rid))
+      .filter((r): r is NonNullable<typeof r> => Boolean(r));
+  }, [user, canViewPicks, isMe, myLikes]);
 
   if (!user) {
     return (
@@ -146,15 +177,31 @@ function UserProfileContent() {
               />
             </div>
 
-            <div className="grid flex-1 grid-cols-2 text-center">
-              <div>
+            <div className="grid flex-1 grid-cols-3 text-center">
+              <button
+                type="button"
+                disabled={!canViewPicks}
+                onClick={() => setTab("picks")}
+              >
                 <p className="text-[18px] font-black leading-none text-ink">
                   {canViewPicks ? picks.length : "—"}
                 </p>
                 <p className="mt-1 text-[11px] font-semibold text-muted">
                   Picks
                 </p>
-              </div>
+              </button>
+              <button
+                type="button"
+                disabled={!canViewPicks}
+                onClick={() => setTab("liked")}
+              >
+                <p className="text-[18px] font-black leading-none text-ink">
+                  {canViewPicks ? likedSpots.length : "—"}
+                </p>
+                <p className="mt-1 text-[11px] font-semibold text-muted">
+                  Liked
+                </p>
+              </button>
               <div>
                 <p className="text-[18px] font-black leading-none text-ink">
                   {friendCount}
@@ -243,8 +290,8 @@ function UserProfileContent() {
           </div>
         </section>
 
-        <div className="border-t border-divider px-4 pt-4">
-          {!canViewPicks ? (
+        {!canViewPicks ? (
+          <div className="border-t border-divider px-4 pt-4">
             <div className="rounded-2xl border border-line bg-surface p-6 text-center">
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-line bg-white text-[#6e2170]">
                 <Lock className="h-5 w-5" />
@@ -253,64 +300,165 @@ function UserProfileContent() {
                 This account is private
               </h2>
               <p className="mt-1 text-[12px] text-muted">
-                Send a friend request to see where {user.name} eats at VIT Vellore.
+                Send a friend request to see where {user.name} eats and what they like at VIT Vellore.
               </p>
             </div>
-          ) : (
-            <>
-              <h2 className="mb-3 text-[11.5px] font-extrabold uppercase tracking-wider text-muted">
-                {user.name}&apos;s shared picks ({picks.length})
-              </h2>
-              {picks.length === 0 ? (
+          </div>
+        ) : (
+          <>
+            {/* Instagram-style Picks | Liked Tabs */}
+            <div className="flex border-y border-divider bg-white">
+              <button
+                type="button"
+                onClick={() => setTab("picks")}
+                className={`relative flex flex-1 items-center justify-center gap-1.5 py-2.5 text-[11.5px] font-extrabold transition-colors ${
+                  tab === "picks" ? "text-[#6e2170]" : "text-muted hover:text-ink"
+                }`}
+              >
+                <Grid3x3 className="h-3.5 w-3.5" />
+                Picks ({picks.length})
+                {tab === "picks" && (
+                  <span className="absolute inset-x-6 bottom-0 h-[2px] rounded-full bg-[#6e2170]" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("liked")}
+                className={`relative flex flex-1 items-center justify-center gap-1.5 py-2.5 text-[11.5px] font-extrabold transition-colors ${
+                  tab === "liked" ? "text-[#6e2170]" : "text-muted hover:text-ink"
+                }`}
+              >
+                <Heart
+                  className={`h-3.5 w-3.5 ${tab === "liked" ? "fill-[#6e2170]" : ""}`}
+                />
+                Liked ({likedSpots.length})
+                {tab === "liked" && (
+                  <span className="absolute inset-x-6 bottom-0 h-[2px] rounded-full bg-[#6e2170]" />
+                )}
+              </button>
+            </div>
+
+            <div className="p-4">
+              {tab === "picks" ? (
+                picks.length === 0 ? (
+                  <p className="rounded-2xl bg-surface py-6 text-center text-xs text-muted">
+                    No shared picks yet.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {picks.map(({ visit, restaurant }) => (
+                      <Link
+                        key={visit.id}
+                        href={demoHref(
+                          visit.visitType === "delivery"
+                            ? `/restaurant-menu/${restaurant.id}`
+                            : `/restaurant/${restaurant.id}`
+                        )}
+                        className="flex items-center gap-3 rounded-2xl border border-line bg-white p-2.5 shadow-[0_2px_8px_rgba(2,6,12,0.04)]"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={restaurant.imageUrl}
+                          alt={restaurant.name}
+                          className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-extrabold text-ink">
+                            {restaurant.name}
+                          </p>
+                          <p className="truncate text-[10.5px] text-muted">
+                            {restaurant.cuisine.join(" · ")}
+                          </p>
+                          <div className="mt-1 flex items-center gap-1.5 text-[10px]">
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-swiggy-soft px-2 py-0.5 font-extrabold text-swiggy-orange">
+                              <Star className="h-2.5 w-2.5 fill-swiggy-orange text-swiggy-orange" />
+                              {visit.rating}
+                            </span>
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-surface px-2 py-0.5 font-bold text-muted">
+                              {visit.visitType === "delivery" ? (
+                                <>
+                                  <ShoppingBag className="h-2.5 w-2.5" /> Ordered
+                                </>
+                              ) : (
+                                <>
+                                  <Utensils className="h-2.5 w-2.5" /> Dined
+                                </>
+                              )}
+                            </span>
+                          </div>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )
+              ) : likedSpots.length === 0 ? (
                 <p className="rounded-2xl bg-surface py-6 text-center text-xs text-muted">
-                  No shared picks yet.
+                  No liked spots yet.
                 </p>
               ) : (
-                <div className="space-y-3">
-                  {picks.map(({ visit, restaurant }) => (
-                    <Link
-                      key={visit.id}
-                      href={demoHref(`/restaurant/${restaurant.id}`)}
-                      className="flex items-center gap-3 rounded-2xl border border-line bg-white p-2.5 shadow-[0_2px_8px_rgba(2,6,12,0.04)]"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={restaurant.imageUrl}
-                        alt={restaurant.name}
-                        className="h-14 w-14 shrink-0 rounded-xl object-cover"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-extrabold text-ink">
-                          {restaurant.name}
-                        </p>
-                        <p className="truncate text-[10.5px] text-muted">
-                          {restaurant.cuisine.join(" · ")}
-                        </p>
-                        <div className="mt-1 flex items-center gap-1.5 text-[10px]">
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-swiggy-soft px-2 py-0.5 font-extrabold text-swiggy-orange">
-                            <Star className="h-2.5 w-2.5 fill-swiggy-orange text-swiggy-orange" />
-                            {visit.rating}
-                          </span>
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-surface px-2 py-0.5 font-bold text-muted">
-                            {visit.visitType === "delivery" ? (
-                              <>
-                                <ShoppingBag className="h-2.5 w-2.5" /> Ordered
-                              </>
-                            ) : (
-                              <>
-                                <Utensils className="h-2.5 w-2.5" /> Dined
-                              </>
-                            )}
-                          </span>
+                <div className="grid grid-cols-2 gap-3">
+                  {likedSpots.map((restaurant) => {
+                    const iLikeIt = myLikes.includes(restaurant.id);
+                    const isMutual = !isMe && iLikeIt;
+                    return (
+                      <div
+                        key={restaurant.id}
+                        className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_2px_10px_rgba(2,6,12,0.05)]"
+                      >
+                        <div className="relative h-[120px] w-full overflow-hidden bg-surface">
+                          <Link href={demoHref(`/restaurant/${restaurant.id}`)}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={restaurant.imageUrl}
+                              alt={restaurant.name}
+                              className="h-full w-full object-cover"
+                            />
+                          </Link>
+                          <button
+                            type="button"
+                            aria-label={
+                              iLikeIt
+                                ? `Unlike ${restaurant.name}`
+                                : `Like ${restaurant.name}`
+                            }
+                            onClick={() => toggleLikeRestaurant(restaurant.id)}
+                            className={`absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full shadow-sm active:scale-90 ${
+                              iLikeIt
+                                ? "bg-white/95 text-[#f43f5e]"
+                                : "bg-black/45 text-white"
+                            }`}
+                          >
+                            <Heart
+                              className={`h-3.5 w-3.5 ${
+                                iLikeIt ? "fill-[#f43f5e]" : ""
+                              }`}
+                            />
+                          </button>
+                          {isMutual && (
+                            <span className="absolute bottom-2 left-2 rounded-full bg-[#6e2170]/90 px-2 py-0.5 text-[9px] font-black text-white backdrop-blur-[2px]">
+                              Mutual fav
+                            </span>
+                          )}
                         </div>
+                        <Link
+                          href={demoHref(`/restaurant/${restaurant.id}`)}
+                          className="block p-2.5"
+                        >
+                          <p className="truncate text-[12px] font-extrabold text-ink">
+                            {restaurant.name}
+                          </p>
+                          <p className="mt-0.5 truncate text-[10px] text-muted">
+                            ★ {restaurant.avgRating.toFixed(1)} · {restaurant.cuisine[0]}
+                          </p>
+                        </Link>
                       </div>
-                    </Link>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
-            </>
-          )}
-        </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
