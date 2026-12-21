@@ -12,6 +12,7 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=flat-square&logo=tailwindcss&logoColor=white)
 ![Zustand](https://img.shields.io/badge/State-Zustand-6e2170?style=flat-square)
 ![MCP](https://img.shields.io/badge/Swiggy_Dineout-MCP_OAuth_2.1-FF5200?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-43_passing-1ba672?style=flat-square)
 
 </div>
 
@@ -91,6 +92,7 @@ docs/screenshots/   # App screenshots referenced in this README
 ```bash
 npm install
 npm run dev
+npm test
 ```
 
 Open `http://localhost:3000` and tap the **Sifarish** sub-tab under **Food**.
