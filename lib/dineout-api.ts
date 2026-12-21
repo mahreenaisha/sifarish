@@ -58,31 +58,36 @@ export async function fetchRestaurantDetails(
     };
   }
 
-  const res = await callProxy<{
-    data?: {
-      restaurant?: {
-        id: string;
-        name?: string;
-        cuisines?: string[];
-        locality?: string;
-        area?: string;
-        address?: string;
-        avgRating?: number;
-        costForTwo?: string;
-        imageUrl?: string;
-        mastheadImageUrls?: string[];
-        timings?: string;
-        deals?: RestaurantDeal[];
-      };
-      amenities?: string[];
+  type RemoteRestaurantDetails = {
+    restaurant?: {
+      id: string;
+      name?: string;
+      cuisines?: string[];
+      locality?: string;
+      area?: string;
+      address?: string;
+      avgRating?: number;
+      costForTwo?: string;
+      imageUrl?: string;
+      mastheadImageUrls?: string[];
+      timings?: string;
+      deals?: RestaurantDeal[];
     };
-  }>("get_restaurant_details", {
-    restaurantId: local.mcpId,
-    latitude: VIT_COORDS.latitude,
-    longitude: VIT_COORDS.longitude,
-  });
+    amenities?: string[];
+  };
 
-  if (!res.ok || !res.data?.data?.restaurant) {
+  const res = await callProxy<RemoteRestaurantDetails & { data?: RemoteRestaurantDetails }>(
+    "get_restaurant_details",
+    {
+      restaurantId: local.mcpId,
+      latitude: VIT_COORDS.latitude,
+      longitude: VIT_COORDS.longitude,
+    }
+  );
+
+  // Per Swiggy Builders docs, Dineout may return either structuredContent.data or envelope data
+  const remote = res.data?.data?.restaurant ?? res.data?.restaurant;
+  if (!res.ok || !remote) {
     return {
       restaurant: local,
       simulated: true,
@@ -91,8 +96,7 @@ export async function fetchRestaurantDetails(
     };
   }
 
-  const remote = res.data.data.restaurant;
-  const amenities = res.data.data.amenities ?? local.amenities;
+  const amenities = res.data?.data?.amenities ?? res.data?.amenities ?? local.amenities;
   const lat =
     typeof res.raw?.latitude === "number" ? res.raw.latitude : VIT_COORDS.latitude;
   const lng =

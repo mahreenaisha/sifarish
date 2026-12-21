@@ -21,11 +21,29 @@ export interface SessionTokens {
   expiresAt?: number;
 }
 
-function isAuthError(err: unknown): boolean {
-  const e = err as { code?: number; status?: number; message?: string; body?: { error?: { code?: number } } };
+export function isAuthError(err: unknown): boolean {
+  const e = err as {
+    code?: number;
+    status?: number;
+    message?: string;
+    body?: { error?: { code?: number } };
+  };
   const rpcCode = e?.body?.error?.code ?? e?.code;
-  if (e?.status === 401 || rpcCode === -32001 || e?.code === 401) return true;
-  if (typeof e?.message === "string" && (e.message.includes("401") || e.message.includes("-32001"))) {
+  if (
+    e?.status === 401 ||
+    e?.status === 419 ||
+    rpcCode === -32001 ||
+    e?.code === 401 ||
+    e?.code === 419
+  ) {
+    return true;
+  }
+  if (
+    typeof e?.message === "string" &&
+    (e.message.includes("401") ||
+      e.message.includes("419") ||
+      e.message.includes("-32001"))
+  ) {
     return true;
   }
   return false;

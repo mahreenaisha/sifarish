@@ -162,10 +162,7 @@ export async function exchangeCodeForTokens(params: {
   };
 }
 
-export async function refreshSwiggyToken(
-  refreshToken: string,
-  clientId?: string
-): Promise<TokenPayload> {
+export async function refreshSwiggyToken(refreshToken: string): Promise<TokenPayload> {
   ensureSystemCaTrust();
   const res = await fetch(`${SWIGGY_MCP_BASE}/auth/token`, {
     method: "POST",
@@ -173,7 +170,6 @@ export async function refreshSwiggyToken(
     body: JSON.stringify({
       grant_type: "refresh_token",
       refresh_token: refreshToken,
-      ...(clientId ? { client_id: clientId } : {}),
     }),
   });
 
