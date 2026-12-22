@@ -6,6 +6,12 @@
 
 *A social dining & food-ordering experience inside Swiggy Student Rewards — built for **Swiggy Food for Thought 2.0** (VIT Vellore).*
 
+### [▶ Watch the Sifarish Demo Video (v5 · 58s)](docs/demo/sifarish-demo-v5.mp4)
+
+<a href="docs/demo/sifarish-demo-v5.mp4">
+  <img src="docs/demo/sifarish-demo-v5-poster.png" alt="Watch the Sifarish v5 Demo Video" width="640" />
+</a>
+
 ![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)
