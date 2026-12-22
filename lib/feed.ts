@@ -2,7 +2,6 @@ import {
   COLLEGE_AGGREGATES,
   FRIENDSHIPS,
   RESTAURANTS,
-  SEED_LIKES,
   SEED_VISITS,
   getRestaurantById,
   getUserById,
@@ -465,101 +464,6 @@ export function restaurantMatchesMood(restaurant: Restaurant, moodId: MoodId): b
     case "chill":
       return /wi-fi|wifi|ac|outdoor|cafe|bakery/.test(`${amenities} ${cuisines}`);
   }
-}
-
-export interface GroupMemberMatch {
-  user: User;
-  rating?: number;
-  liked: boolean;
-  visited: boolean;
-}
-
-export type GroupMatchKind = "everyone_loved" | "try_together" | "mixed" | "split";
-
-export interface GroupMatchResult {
-  score: number;
-  kind: GroupMatchKind;
-  headline: string;
-  members: GroupMemberMatch[];
-}
-
-export function scoreGroupMatch(
-  restaurantId: string,
-  squadIds: string[],
-  ctx: FeedContext,
-  likedMap?: Record<string, string[]>
-): GroupMatchResult | null {
-  if (squadIds.length === 0) return null;
-  const friendIds = getEffectiveFriendIds(ctx);
-  const allVisits = [...ctx.myRatings, ...SEED_VISITS];
-  const members: GroupMemberMatch[] = [];
-
-  for (const uid of squadIds) {
-    const user = getEffectiveOwner(uid, ctx);
-    if (!user) continue;
-    const visibleVisits = allVisits.filter((v) => {
-      if (v.userId !== uid || v.restaurantId !== restaurantId) return false;
-      if (ctx.visitType && (v.visitType ?? "dineout") !== ctx.visitType) return false;
-      return isVisibleToViewer(v, user, ctx.viewerId, friendIds);
-    });
-    visibleVisits.sort((a, b) => b.date.localeCompare(a.date));
-    const latest = visibleVisits[0];
-    const likedList = likedMap?.[uid] ?? SEED_LIKES[uid] ?? [];
-    const liked = likedList.includes(restaurantId);
-    members.push({
-      user,
-      rating: latest?.rating,
-      liked,
-      visited: Boolean(latest),
-    });
-  }
-
-  if (members.length === 0) return null;
-
-  const visitedCount = members.filter((m) => m.visited).length;
-  const lovedCount = members.filter((m) => (m.rating ?? 0) >= 4 || m.liked).length;
-  const avgRated =
-    visitedCount > 0
-      ? members
-          .filter((m) => m.rating !== undefined)
-          .reduce((sum, m) => sum + (m.rating ?? 0), 0) / visitedCount
-      : 0;
-
-  if (visitedCount === members.length && avgRated >= 4) {
-    return {
-      score: 100 + avgRated * 10,
-      kind: "everyone_loved",
-      headline: `${members.length}/${members.length} friends loved it`,
-      members,
-    };
-  }
-  if (visitedCount === 0 && lovedCount === 0) {
-    return {
-      score: 65,
-      kind: "try_together",
-      headline: "New for the whole squad",
-      members,
-    };
-  }
-  if (lovedCount >= 1 && visitedCount < members.length) {
-    const champ = members.find((m) => (m.rating ?? 0) >= 4 || m.liked);
-    const untried = members.find((m) => !m.visited);
-    return {
-      score: 82 + avgRated * 5,
-      kind: "mixed",
-      headline:
-        champ && untried
-          ? `${champ.user.name} ${champ.rating ? `${champ.rating}★` : "liked"} · New for ${untried.user.name}`
-          : `${lovedCount}/${members.length} vouch for this`,
-      members,
-    };
-  }
-  return {
-    score: 40 + avgRated * 5,
-    kind: "split",
-    headline: `${lovedCount}/${members.length} would go back`,
-    members,
-  };
 }
 
 export interface BuzzingListRow {

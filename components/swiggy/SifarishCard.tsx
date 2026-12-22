@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Heart, Sparkles, Star, Users } from "lucide-react";
-import type { FriendRatingBadge, GroupMatchResult } from "@/lib/feed";
+import { Heart, Star, Users } from "lucide-react";
+import type { FriendRatingBadge } from "@/lib/feed";
 import { useSifarishStore } from "@/lib/store";
 import { useHydrated } from "@/lib/useHydrated";
 import type { Restaurant } from "@/lib/types";
@@ -19,7 +19,6 @@ interface SifarishCardProps {
   offerText?: string;
   dark?: boolean;
   actionBadge?: "dineout" | "delivery";
-  groupMatch?: GroupMatchResult | null;
 }
 
 function AvatarStack({
@@ -58,7 +57,6 @@ export function SifarishCard({
   offerText,
   dark = false,
   actionBadge = "dineout",
-  groupMatch = null,
 }: SifarishCardProps) {
   const [imgErr, setImgErr] = useState(false);
   const [justPopped, setJustPopped] = useState(false);
@@ -270,22 +268,8 @@ export function SifarishCard({
         />
 
         {/* Top-left context pills (no redundant ORDER ONLINE badge in delivery mode) */}
-        <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 pr-12">
-          {groupMatch && (
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black shadow-sm backdrop-blur-sm ${
-                groupMatch.kind === "everyone_loved"
-                  ? "bg-[#1ba672] text-white"
-                  : groupMatch.kind === "try_together"
-                    ? "bg-[#6e2170]/90 text-[#fde047]"
-                    : "bg-[#111318]/85 text-[#f47b86]"
-              }`}
-            >
-              <Sparkles className="h-2.5 w-2.5" />
-              {groupMatch.headline}
-            </span>
-          )}
-          {!groupMatch && actionBadge === "dineout" && restaurant.deals[0] && (
+        <div className="absolute top-3 left-3 flex items-center gap-1.5">
+          {actionBadge === "dineout" && restaurant.deals[0] && (
             <span className="rounded-full bg-[#1ba672] px-2.5 py-1 text-[10px] font-black text-white shadow-sm">
               {restaurant.deals[0].coverCharge === 0
                 ? "FREE BOOKING"

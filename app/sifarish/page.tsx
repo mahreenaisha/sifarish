@@ -12,7 +12,6 @@ import {
   GraduationCap,
   Lock,
   ShoppingBag,
-  Users,
   UtensilsCrossed,
 } from "lucide-react";
 import { PrivacySheet } from "@/components/PrivacySheet";
@@ -20,7 +19,6 @@ import { BuzzingListCards } from "@/components/sifarish/BuzzingListCards";
 import { CircleStoryStrip } from "@/components/sifarish/CircleStoryStrip";
 import { FeaturedDeck } from "@/components/sifarish/FeaturedDeck";
 import { MoodGrid } from "@/components/sifarish/MoodGrid";
-import { SquadPickerSheet } from "@/components/sifarish/SquadPickerSheet";
 import { SifarishCard } from "@/components/swiggy/SifarishCard";
 import { UserAvatar } from "@/components/swiggy/UserAvatar";
 import { getRestaurantById, getUserById } from "@/lib/data";
@@ -31,14 +29,13 @@ import {
   getCircleStoryEntries,
   resolveUserProfile,
   restaurantMatchesMood,
-  scoreGroupMatch,
 } from "@/lib/feed";
 import type { MoodId } from "@/lib/feed";
 import { useDemoHref } from "@/lib/nav";
 import { getPointsBalance } from "@/lib/points";
 import { useSifarishStore } from "@/lib/store";
 import { useHydrated } from "@/lib/useHydrated";
-import type { Restaurant, User } from "@/lib/types";
+import type { Restaurant } from "@/lib/types";
 
 type SifarishMode = "dineout" | "delivery";
 
@@ -120,8 +117,6 @@ function SifarishContent() {
   const [activeFilter, setActiveFilter] = useState<string>("all");
   const [activeMood, setActiveMood] = useState<MoodId | null>(null);
   const [activeCraving, setActiveCraving] = useState<string | null>(null);
-  const [squadOpen, setSquadOpen] = useState(false);
-  const [squadIds, setSquadIds] = useState<string[]>([]);
 
   const isVerified = hydrated && studentRewardsVerified;
   const needsModeChoice = isVerified && hydrated && !modeChosen;
@@ -157,13 +152,6 @@ function SifarishContent() {
   const friendsFeed = useMemo(() => buildFriendsFeed(feedCtx), [feedCtx]);
   const collegeFeed = useMemo(() => buildCollegeFeed(feedCtx), [feedCtx]);
   const storyEntries = useMemo(() => getCircleStoryEntries(feedCtx), [feedCtx]);
-
-  const squadFriends = useMemo<User[]>(() => {
-    if (!hydrated) return [];
-    return friendIds
-      .map((fid) => resolveUserProfile(getUserById(fid), profileOverrides[fid]))
-      .filter((u): u is User => Boolean(u));
-  }, [hydrated, friendIds, profileOverrides]);
 
   const modeMatches = (r: Restaurant) =>
     mode === "delivery" ? r.supportsDelivery : true;
@@ -201,35 +189,21 @@ function SifarishContent() {
 
   const myLikedIds = hydrated ? likedRestaurantIds?.[currentUserId] ?? [] : [];
 
-  const listItems = campusSource
-    .filter((item) => {
-      if (activeFilter === "liked" && !myLikedIds.includes(item.restaurant.id)) {
+  const listItems = campusSource.filter((item) => {
+    if (activeFilter === "liked" && !myLikedIds.includes(item.restaurant.id)) {
+      return false;
+    }
+    if (activeMood && !restaurantMatchesMood(item.restaurant, activeMood)) {
+      return false;
+    }
+    if (activeCraving) {
+      const def = QUICK_CRAVINGS.find((q) => q.id === activeCraving);
+      if (def && !def.match.test(item.restaurant.cuisine.join(" ").toLowerCase())) {
         return false;
       }
-      if (activeMood && !restaurantMatchesMood(item.restaurant, activeMood)) {
-        return false;
-      }
-      if (activeCraving) {
-        const def = QUICK_CRAVINGS.find((q) => q.id === activeCraving);
-        if (def && !def.match.test(item.restaurant.cuisine.join(" ").toLowerCase())) {
-          return false;
-        }
-      }
-      return matchesFilter(item.restaurant, activeFilter);
-    })
-    .map((item) => ({
-      ...item,
-      groupMatch:
-        mode === "dineout" && squadIds.length > 0
-          ? scoreGroupMatch(item.restaurant.id, squadIds, feedCtx, likedRestaurantIds)
-          : null,
-    }))
-    .sort((a, b) => {
-      if (squadIds.length > 0 && a.groupMatch && b.groupMatch) {
-        return b.groupMatch.score - a.groupMatch.score;
-      }
-      return 0;
-    });
+    }
+    return matchesFilter(item.restaurant, activeFilter);
+  });
 
   const balance = hydrated ? getPointsBalance(pointsLedger) : 0;
   const reqCount = hydrated ? incomingRequests.length : 0;
@@ -564,22 +538,8 @@ function SifarishContent() {
               </section>
             )}
 
-            {/* Filter Chips + Squad Match Picker (Dineout) */}
+            {/* Filter Chips */}
             <div className="flex items-center gap-2 overflow-x-auto px-4 pb-1 no-scrollbar">
-              {mode === "dineout" && (
-                <button
-                  type="button"
-                  onClick={() => setSquadOpen(true)}
-                  className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[11.5px] font-extrabold transition-colors ${
-                    squadIds.length > 0
-                      ? "border-[#1ba672] bg-[#1ba672]/25 text-[#4ade80]"
-                      : "border-[#f47b86]/45 bg-[#6e2170]/25 text-[#ffd1d6]"
-                  }`}
-                >
-                  <Users className="h-3.5 w-3.5" />
-                  {squadIds.length > 0 ? `Squad (${squadIds.length})` : "Going with…"}
-                </button>
-              )}
               {visibleChips.map((chip) => {
                 const active = activeFilter === chip.id;
                 return (
@@ -611,17 +571,15 @@ function SifarishContent() {
                     isDark ? "text-white" : "text-ink"
                   }`}
                 >
-                  {squadIds.length > 0 && mode === "dineout"
-                    ? "Matched for your squad"
-                    : activeMood
-                      ? `${activeMood.replace("_", " ")} picks`
-                      : activeFilter === "friends"
-                        ? "From your circle"
-                        : activeFilter === "liked"
-                          ? "Your liked spots"
-                          : mode === "dineout"
-                            ? `${listItems.length} restaurants to explore`
-                            : "Popular for delivery"}
+                  {activeMood
+                    ? `${activeMood.replace("_", " ")} picks`
+                    : activeFilter === "friends"
+                      ? "From your circle"
+                      : activeFilter === "liked"
+                        ? "Your liked spots"
+                        : mode === "dineout"
+                          ? `${listItems.length} restaurants to explore`
+                          : "Popular for delivery"}
                 </h2>
                 <Link
                   href={demoHref(`/sifarish/trending?mode=${mode}&scope=campus`)}
@@ -645,7 +603,6 @@ function SifarishContent() {
                       studentsThisMonth={item.studentsThisMonth}
                       dark={isDark}
                       actionBadge={mode}
-                      groupMatch={item.groupMatch}
                     />
                     {/* Quick cravings row tucked mid-feed matching Swiggy Dineout Media (55) */}
                     {mode === "dineout" && idx === 1 && listItems.length >= 3 && (
@@ -767,19 +724,6 @@ function SifarishContent() {
           </Link>
         </div>
       )}
-
-      <SquadPickerSheet
-        open={squadOpen}
-        friends={squadFriends}
-        selectedIds={squadIds}
-        onToggle={(uid) =>
-          setSquadIds((prev) =>
-            prev.includes(uid) ? prev.filter((id) => id !== uid) : [...prev, uid]
-          )
-        }
-        onClear={() => setSquadIds([])}
-        onClose={() => setSquadOpen(false)}
-      />
 
       <PrivacySheet
         open={needsModeChoice}

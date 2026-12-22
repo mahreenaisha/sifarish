@@ -8,11 +8,10 @@ import {
   formatRelativeDate,
   getCircleStoryEntries,
   restaurantMatchesMood,
-  scoreGroupMatch,
 } from "@/lib/feed";
 import type { Visit } from "@/lib/types";
 
-describe("Circle story, mood, squad & buzzing helpers", () => {
+describe("Circle story, mood & buzzing helpers", () => {
   it("formats relative dates cleanly", () => {
     const now = new Date("2026-12-21T12:00:00Z");
     assert.equal(formatRelativeDate("2026-12-21", now), "Today");
@@ -66,30 +65,6 @@ describe("Circle story, mood, squad & buzzing helpers", () => {
     const cafeMatches = RESTAURANTS.filter((r) => restaurantMatchesMood(r, "cafes"));
     assert.ok(budgetMatches.length > 0);
     assert.ok(cafeMatches.length > 0);
-  });
-
-  it("scores squad group match across loved, mixed, and try_together states", () => {
-    const baseCtx = {
-      viewerId: "me",
-      currentUserId: "me",
-      currentUserPrivacy: "private" as const,
-      myRatings: [] as Visit[],
-      acceptedFriendIds: ["riya", "dev", "arjun"],
-      visitType: "dineout" as const,
-    };
-
-    const friendsFeed = buildFriendsFeed(baseCtx);
-    const lovedSpot = friendsFeed.find((item) => item.friendRatings.length >= 2);
-    assert.ok(lovedSpot);
-
-    const squadIds = lovedSpot.friendRatings.slice(0, 2).map((r) => r.user.id);
-    const match = scoreGroupMatch(lovedSpot.restaurant.id, squadIds, baseCtx, {});
-    assert.ok(match !== null);
-    assert.ok(match.score > 0);
-    assert.equal(match.members.length, 2);
-
-    const freshSpot = scoreGroupMatch("non-existent-rest", ["riya", "dev"], baseCtx, {});
-    assert.equal(freshSpot?.kind, "try_together");
   });
 
   it("builds Fresh & Buzzing grouped list cards capped at 4 rows each", () => {
