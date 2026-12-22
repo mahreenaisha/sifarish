@@ -166,7 +166,7 @@ function BookContent() {
 
     addBooking({ ...booking, incognito: incognitoMode });
     setSubmitting(false);
-    router.push(demoHref(`/booking/${booking.orderId}`));
+    router.replace(demoHref(`/booking/${booking.orderId}`));
   };
 
   /* ── STEP 2: Summary screen matching Media (38).jpg ── */
@@ -319,7 +319,7 @@ function BookContent() {
             <button
               type="button"
               aria-label="Back"
-              onClick={() => router.back()}
+              onClick={() => router.push(demoHref(`/restaurant/${id}`))}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/10"
             >
               <ArrowLeft className="h-5 w-5" />

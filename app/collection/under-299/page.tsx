@@ -42,7 +42,7 @@ export default function Under299Page() {
               type="button"
               data-sifarish-entry="true"
               aria-label="Back"
-              onClick={() => router.back()}
+              onClick={() => router.push("/")}
               className="flex h-8 w-8 items-center justify-center rounded-full text-ink"
             >
               <ArrowLeft className="h-5 w-5" />
@@ -72,7 +72,7 @@ export default function Under299Page() {
               type="button"
               data-sifarish-entry="true"
               aria-label="Back"
-              onClick={() => router.back()}
+              onClick={() => router.push("/")}
               className="flex h-8 w-8 items-center justify-center rounded-full bg-black/25 text-white"
             >
               <ArrowLeft className="h-4.5 w-4.5" />

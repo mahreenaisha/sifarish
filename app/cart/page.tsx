@@ -50,7 +50,7 @@ export default function CartPage() {
           <button
             type="button"
             aria-label="Back"
-            onClick={() => router.back()}
+            onClick={() => router.push("/")}
             className="flex h-8 w-8 items-center justify-center rounded-full text-ink"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -111,7 +111,7 @@ export default function CartPage() {
               <button
                 type="button"
                 aria-label="Back"
-                onClick={() => router.back()}
+                onClick={() => router.push("/")}
                 className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
               >
                 <ArrowLeft className="h-5 w-5" />

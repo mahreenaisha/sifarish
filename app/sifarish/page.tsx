@@ -235,8 +235,8 @@ function SifarishContent() {
             <div className="flex min-w-0 items-center gap-2">
               <button
                 type="button"
-                aria-label="Back"
-                onClick={() => router.back()}
+                aria-label="Back to Swiggy"
+                onClick={() => router.push("/")}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/10"
               >
                 <ArrowLeft className="h-5 w-5" />

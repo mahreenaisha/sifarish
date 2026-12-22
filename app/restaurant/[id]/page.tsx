@@ -222,7 +222,7 @@ function RestaurantContent() {
           <button
             type="button"
             aria-label="Back"
-            onClick={() => router.back()}
+            onClick={() => router.push(demoHref("/sifarish"))}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-white"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -356,7 +356,7 @@ function RestaurantContent() {
             <button
               type="button"
               aria-label="Back"
-              onClick={() => router.back()}
+              onClick={() => router.push(demoHref("/sifarish"))}
               className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md"
             >
               <ArrowLeft className="h-4.5 w-4.5" />

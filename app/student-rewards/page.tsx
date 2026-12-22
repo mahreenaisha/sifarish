@@ -106,7 +106,7 @@ export default function StudentRewardsPage() {
               type="button"
               data-sifarish-entry="true"
               aria-label="Back"
-              onClick={() => router.back()}
+              onClick={() => router.push("/")}
               className="flex h-8 w-8 items-center justify-center rounded-full text-white hover:bg-white/10"
             >
               <ArrowLeft className="h-5 w-5" />

@@ -266,7 +266,7 @@ function SifarishProfileContent() {
               <button
                 type="button"
                 aria-label="Back to Sifarish"
-                onClick={() => router.back()}
+                onClick={() => router.push(demoHref("/sifarish"))}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
               >
                 <ArrowLeft className="h-5 w-5" />

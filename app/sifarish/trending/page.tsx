@@ -139,7 +139,7 @@ function TrendingContent() {
           <button
             type="button"
             aria-label="Back"
-            onClick={() => router.back()}
+            onClick={() => router.push(demoHref("/sifarish"))}
             className="flex h-8 w-8 items-center justify-center rounded-full text-white hover:bg-white/10"
           >
             <ArrowLeft className="h-5 w-5" />

@@ -135,7 +135,7 @@ function UserProfileContent() {
           <button
             type="button"
             aria-label="Back"
-            onClick={() => router.back()}
+            onClick={() => router.push(demoHref("/sifarish/profile?tab=friends"))}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface"
           >
             <ArrowLeft className="h-5 w-5" />
