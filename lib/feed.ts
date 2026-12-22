@@ -44,6 +44,8 @@ export interface FeedContext {
   acceptedFriendIds?: string[];
   profileOverrides?: Record<string, UserProfileOverride>;
   visitType?: VisitType; // filter by "dineout" or "delivery" so feeds & friends differ cleanly
+  now?: Date;
+  storyWindowDays?: number;
 }
 
 export function getFriendsOf(userId: string, overrideFriendIds?: string[]): Set<string> {
@@ -285,9 +287,43 @@ export function getFriendsVisitedForRestaurant(
 /*  Circle Proof, Stories, Mood Grid, Group Match & Buzzing Lists      */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Rolling recency window for Circle Stories.
+ * Unlike Instagram (24h), students don't dine out every day — 7 days keeps
+ * mid-week & weekend outings fresh without leaving the strip empty.
+ */
+export const STORY_WINDOW_DAYS = 7;
+
+export function isWithinStoryWindow(
+  dateStr: string,
+  now = new Date(),
+  windowDays = STORY_WINDOW_DAYS
+): boolean {
+  const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(dateStr);
+  const target = new Date(isDateOnly ? `${dateStr}T12:00:00Z` : dateStr);
+  if (Number.isNaN(target.getTime())) return false;
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const targetUtc = Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), target.getUTCDate());
+  const diffDays = Math.round((todayUtc - targetUtc) / (24 * 60 * 60 * 1000));
+  return diffDays >= -1 && diffDays < windowDays;
+}
+
 export function formatRelativeDate(dateStr: string, now = new Date()): string {
-  const target = new Date(`${dateStr}T12:00:00Z`);
+  const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(dateStr);
+  const target = new Date(isDateOnly ? `${dateStr}T12:00:00Z` : dateStr);
   if (Number.isNaN(target.getTime())) return dateStr;
+
+  if (!isDateOnly) {
+    const diffMs = now.getTime() - target.getTime();
+    if (diffMs >= 0 && diffMs < 24 * 60 * 60 * 1000) {
+      const diffMins = Math.floor(diffMs / 60000);
+      if (diffMins < 1) return "Just now";
+      if (diffMins < 60) return `${diffMins}m ago`;
+      const diffHours = Math.floor(diffMins / 60);
+      return `${diffHours}h ago`;
+    }
+  }
+
   const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const targetUtc = Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), target.getUTCDate());
   const diffDays = Math.round((todayUtc - targetUtc) / (24 * 60 * 60 * 1000));
@@ -314,6 +350,8 @@ export interface CircleStoryEntry {
 
 export function getCircleStoryEntries(ctx: FeedContext): CircleStoryEntry[] {
   const friendIds = getEffectiveFriendIds(ctx);
+  const now = ctx.now ?? new Date();
+  const windowDays = ctx.storyWindowDays ?? STORY_WINDOW_DAYS;
   const allVisits = [...ctx.myRatings, ...SEED_VISITS];
   const byUser = new Map<string, CircleStoryVisit[]>();
 
@@ -321,6 +359,7 @@ export function getCircleStoryEntries(ctx: FeedContext): CircleStoryEntry[] {
     if (!friendIds.has(visit.userId)) continue;
     if (visit.userId === ctx.viewerId) continue;
     if (ctx.visitType && (visit.visitType ?? "dineout") !== ctx.visitType) continue;
+    if (!isWithinStoryWindow(visit.date, now, windowDays)) continue;
     const owner = getEffectiveOwner(visit.userId, ctx);
     if (!owner || !isVisibleToViewer(visit, owner, ctx.viewerId, friendIds)) continue;
     const restaurant = getRestaurantById(visit.restaurantId);

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Pause, Play, Star, X } from "lucide-react";
 import { UserAvatar } from "@/components/swiggy/UserAvatar";
-import { formatRelativeDate } from "@/lib/feed";
+import { STORY_WINDOW_DAYS, formatRelativeDate } from "@/lib/feed";
 import type { CircleStoryEntry } from "@/lib/feed";
 
 interface CircleStoryStripProps {
@@ -127,6 +127,11 @@ export function CircleStoryStrip({ entries, demoHref }: CircleStoryStripProps) {
   return (
     <>
       <section className="px-4 pt-1">
+        <div className="mb-2 flex items-center justify-between">
+          <span className="text-[11px] font-bold tracking-wide text-white/55">
+            Recent ratings · Last {STORY_WINDOW_DAYS} days
+          </span>
+        </div>
         <div className="flex gap-3.5 overflow-x-auto pb-1 no-scrollbar">
           {entries.map((entry, idx) => {
             const seen = viewedIds.has(entry.user.id);
@@ -244,8 +249,8 @@ export function CircleStoryStrip({ entries, demoHref }: CircleStoryStripProps) {
                     <p className="truncate text-[13px] font-black leading-tight text-white">
                       {activeEntry.user.name}
                     </p>
-                    <p className="truncate text-[10.5px] font-medium text-white/75">
-                      {formatRelativeDate(activeVisit.date)} ·{" "}
+                    <p className="truncate text-[10.5px] font-medium text-white/80">
+                      Rated {formatRelativeDate(activeVisit.date)} ·{" "}
                       {activeVisit.visitType === "delivery" ? "Delivery" : "Dineout"}
                     </p>
                   </div>
