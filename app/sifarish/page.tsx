@@ -23,6 +23,7 @@ import { SifarishCard } from "@/components/swiggy/SifarishCard";
 import { UserAvatar } from "@/components/swiggy/UserAvatar";
 import { getRestaurantById, getUserById } from "@/lib/data";
 import {
+  DINEOUT_MOODS,
   buildCollegeFeed,
   buildFreshBuzzingLists,
   buildFriendsFeed,
@@ -552,7 +553,7 @@ function SifarishContent() {
                   }`}
                 >
                   {activeMood
-                    ? `${activeMood.replace("_", " ")} picks`
+                    ? `${DINEOUT_MOODS.find((m) => m.id === activeMood)?.label ?? activeMood} Picks`
                     : activeFilter === "friends"
                       ? "From your circle"
                       : activeFilter === "liked"
