@@ -8,11 +8,14 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Headphones,
   Heart,
   ImageIcon,
   MapPin,
   Navigation,
   Phone,
+  Plus,
+  Search,
   Share2,
   ShoppingBag,
   Star,
@@ -67,6 +70,8 @@ function RestaurantContent() {
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const heroScrollRef = useRef<HTMLDivElement | null>(null);
   const [activeTab, setActiveTab] = useState<DetailTab>("offers");
+  const [offerTab, setOfferTab] = useState<"prebooking" | "walkin">("prebooking");
+  const [collapsed, setCollapsed] = useState(false);
   const [rateOpen, setRateOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -149,8 +154,22 @@ function RestaurantContent() {
     [id, viewerId, currentUserId, privacy, friendIds, profileOverrides, myRatings]
   );
 
-  const similarPlaces = useMemo(
-    () => RESTAURANTS.filter((r) => r.id !== id).slice(0, 4),
+  const similarByCuisine = useMemo(() => {
+    const primary = restaurant?.cuisine[0]?.toLowerCase() ?? "";
+    const matches = RESTAURANTS.filter(
+      (r) =>
+        r.id !== id &&
+        primary &&
+        r.cuisine.some((c) => c.toLowerCase() === primary)
+    );
+    return matches.length > 0 ? matches : RESTAURANTS.filter((r) => r.id !== id).slice(0, 4);
+  }, [id, restaurant?.cuisine]);
+
+  const nearbyPlaces = useMemo(
+    () =>
+      RESTAURANTS.filter((r) => r.id !== id)
+        .sort((a, b) => a.distanceKm - b.distanceKm)
+        .slice(0, 4),
     [id]
   );
 
@@ -174,9 +193,88 @@ function RestaurantContent() {
     );
   }
 
+  const prebookDeals = restaurant.deals.filter(
+    (d) => (d.offerCategory ?? "prebooking") === "prebooking"
+  );
+  const walkinDeals = restaurant.deals.filter(
+    (d) => d.offerCategory === "walkin"
+  );
+  const displayedDeals =
+    offerTab === "prebooking"
+      ? prebookDeals.length > 0
+        ? prebookDeals
+        : restaurant.deals
+      : walkinDeals.length > 0
+        ? walkinDeals
+        : restaurant.deals.slice(0, 1);
+
   return (
     <div className="relative flex h-full flex-col bg-[#0d0f12] text-white">
-      <div className="flex-1 overflow-y-auto pb-32 no-scrollbar">
+      {/* Sticky scroll-collapse top bar matching Media (58–62) */}
+      <div
+        className={`absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-2 bg-[#0d0f12]/95 px-3.5 py-2.5 backdrop-blur-md transition-all duration-200 ${
+          collapsed
+            ? "translate-y-0 border-b border-white/10 opacity-100"
+            : "pointer-events-none -translate-y-3 opacity-0"
+        }`}
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          <button
+            type="button"
+            aria-label="Back"
+            onClick={() => router.back()}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-white"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <div className="min-w-0">
+            <p className="truncate text-[13.5px] font-black leading-tight text-white">
+              {restaurant.name}
+            </p>
+            <p className="truncate text-[10.5px] text-white/55">
+              {restaurant.area}, Vellore
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            aria-label={liked ? "Unlike restaurant" : "Like restaurant"}
+            onClick={() => {
+              const nowLiked = toggleLikeRestaurant(id);
+              showToast(nowLiked ? "Saved to Liked" : "Removed from Liked");
+            }}
+            className={`flex h-8 w-8 items-center justify-center rounded-full ${
+              liked ? "bg-white text-[#f43f5e]" : "bg-white/10 text-white"
+            }`}
+          >
+            <Heart className={`h-4 w-4 ${liked ? "fill-[#f43f5e]" : ""}`} />
+          </button>
+          <button
+            type="button"
+            aria-label="Share restaurant"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(window.location.href);
+                showToast("Link copied");
+              } catch {
+                showToast("Could not copy link");
+              }
+            }}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white"
+          >
+            <Share2 className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      <div
+        onScroll={(e) => {
+          const shouldCollapse = e.currentTarget.scrollTop > 180;
+          if (shouldCollapse !== collapsed) setCollapsed(shouldCollapse);
+        }}
+        className="flex-1 overflow-y-auto pb-36 no-scrollbar"
+      >
         {/* Scrollable Hero Image Carousel + Floating Nav */}
         <div className="group relative h-[228px] w-full overflow-hidden bg-[#181b20]">
           <div
@@ -388,44 +486,42 @@ function RestaurantContent() {
             )}
           </div>
 
-          {/* Tappable circle rating pills (hidden when empty & unratable) */}
-          {(friendsVisited.length > 0 || userCanRate) && (
-            <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
-              {friendsVisited.length > 0 ? (
-                <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto no-scrollbar">
-                  {friendsVisited.map((item) => (
-                    <Link
-                      key={item.user.id}
-                      href={demoHref(`/sifarish/user/${item.user.id}`)}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-[#111418] py-1 pr-2.5 pl-1 transition-colors hover:border-white/25"
-                    >
-                      <UserAvatar user={item.user} size="xs" />
-                      <span className="text-[11px] font-bold text-white">
-                        {item.user.name}
-                      </span>
-                      <span className="inline-flex items-center text-[11px] font-extrabold text-[#fde047]">
-                        {item.rating}★
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <span className="text-[11px] font-semibold text-[#4ade80]">
-                  Visit verified
-                </span>
-              )}
-              {userCanRate && (
-                <button
-                  type="button"
-                  onClick={() => setRateOpen(true)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1ba672]/20 px-2.5 py-1 text-[10.5px] font-bold text-[#4ade80]"
+          {/* Simple clickable friend rating chips */}
+          {friendsVisited.length > 0 && (
+            <div className="mt-3.5 flex gap-2 overflow-x-auto border-t border-white/10 pt-3 no-scrollbar">
+              {friendsVisited.map((item) => (
+                <Link
+                  key={item.user.id}
+                  href={demoHref(`/sifarish/user/${item.user.id}`)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-[#111418] py-1 pr-2.5 pl-1 transition-colors hover:border-white/25"
                 >
-                  <CheckCircle2 className="h-3 w-3" />
-                  {myExistingRating
-                    ? `Rated ${myExistingRating.rating}★`
-                    : "Rate (+10 pts)"}
-                </button>
-              )}
+                  <UserAvatar user={item.user} size="xs" />
+                  <span className="text-[11px] font-bold text-white">
+                    {item.user.name.split(" ")[0]}
+                  </span>
+                  <span className="inline-flex items-center text-[11px] font-extrabold text-[#fde047]">
+                    {item.rating}★
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {userCanRate && (
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#1ba672]/35 bg-[#1ba672]/12 px-3 py-2">
+              <span className="text-[11px] font-bold text-[#4ade80]">
+                {myExistingRating
+                  ? `You rated this ${myExistingRating.rating}★`
+                  : "Visit verified · Share your score"}
+              </span>
+              <button
+                type="button"
+                onClick={() => setRateOpen(true)}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1ba672] px-2.5 py-1 text-[10.5px] font-extrabold text-white"
+              >
+                <CheckCircle2 className="h-3 w-3" />
+                {myExistingRating ? "Update" : "Rate (+10 pts)"}
+              </button>
             </div>
           )}
         </div>
@@ -436,8 +532,12 @@ function RestaurantContent() {
           </div>
         )}
 
-        {/* Sticky Pill Tabs matching Media (31–34).jpg */}
-        <div className="sticky top-0 z-20 mt-4 bg-[#0d0f12]/95 px-3 py-2 backdrop-blur-md">
+        {/* Sticky Pill Tabs matching Media (57–62).jpg */}
+        <div
+          className={`sticky z-20 mt-4 bg-[#0d0f12]/95 px-3 py-2 backdrop-blur-md transition-all ${
+            collapsed ? "top-[53px]" : "top-0"
+          }`}
+        >
           <div className="flex items-center gap-1 rounded-full bg-[#181b20] p-1">
             {(
               [
@@ -466,32 +566,84 @@ function RestaurantContent() {
         </div>
 
         <div className="space-y-4 px-3.5 pt-2">
-          {/* Offers tab */}
+          {/* Offers tab matching Media (57–58) */}
           {activeTab === "offers" && (
             <section className="space-y-3">
               <h2 className="text-[15px] font-extrabold text-white">
                 Offers for you
               </h2>
-              <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
-                {restaurant.deals.map((deal) => (
-                  <div
-                    key={deal.id}
-                    className="w-[220px] shrink-0 rounded-2xl border border-white/10 bg-[#181b20] p-3.5"
-                  >
-                    <span className="inline-block rounded-full bg-[#1ba672]/20 px-2 py-0.5 text-[9.5px] font-extrabold text-[#4ade80]">
-                      {deal.coverCharge === 0
-                        ? "FREE BOOKING"
-                        : `₹${deal.coverCharge} prebook`}
-                    </span>
-                    <p className="mt-2 text-[13.5px] font-extrabold text-white">
-                      {deal.title}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-white/60">
-                      {deal.description}
-                    </p>
-                  </div>
-                ))}
+
+              <div className="rounded-2xl border border-white/10 bg-[#15181e] p-2.5">
+                <div className="grid grid-cols-2 gap-1 rounded-full bg-[#0d0f12] p-1">
+                  {(
+                    [
+                      { id: "prebooking", label: "Pre-booking offers" },
+                      { id: "walkin", label: "Walk-in offers" },
+                    ] as const
+                  ).map((seg) => {
+                    const active = offerTab === seg.id;
+                    return (
+                      <button
+                        key={seg.id}
+                        type="button"
+                        onClick={() => setOfferTab(seg.id)}
+                        className={`rounded-full py-1.5 text-[11px] font-extrabold transition-colors ${
+                          active
+                            ? "bg-white text-[#0d0f12]"
+                            : "text-white/60 hover:text-white"
+                        }`}
+                      >
+                        {seg.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-3 space-y-2">
+                  {displayedDeals.map((deal) => (
+                    <div
+                      key={deal.id}
+                      className="rounded-xl border border-white/8 bg-[#1b1f27] p-3"
+                    >
+                      <span className="inline-block rounded-full bg-[#1ba672]/20 px-2 py-0.5 text-[9.5px] font-extrabold text-[#4ade80]">
+                        {deal.coverCharge === 0
+                          ? "FREE BOOKING"
+                          : `₹${deal.coverCharge} prebook`}
+                      </span>
+                      <p className="mt-1.5 text-[13.5px] font-extrabold text-white">
+                        {deal.title}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-white/60">
+                        {deal.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
               </div>
+
+              {/* Stacked Cashback + Coupon Combo Card matching Media (58) */}
+              <div className="relative grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-[#15181e] p-2.5">
+                <div className="rounded-xl bg-gradient-to-br from-[#1ba672]/22 to-[#101614] p-2.5">
+                  <p className="text-[11.5px] font-black text-[#4ade80]">
+                    20% cashback
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-white/60">
+                    On every DineCash bill
+                  </p>
+                </div>
+                <span className="absolute top-1/2 left-1/2 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-white text-[#0d0f12] shadow-sm">
+                  <Plus className="h-3 w-3 stroke-[3]" />
+                </span>
+                <div className="rounded-xl bg-gradient-to-br from-[#fc8019]/20 to-[#1a1410] p-2.5 pl-3.5">
+                  <p className="text-[11.5px] font-black text-[#ff9f5a]">
+                    Flat ₹100 off*
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-white/60">
+                    Use code VITDINE
+                  </p>
+                </div>
+              </div>
+
               {restaurant.supportsDelivery && (
                 <Link
                   href={demoHref(`/restaurant-menu/${restaurant.id}`)}
@@ -516,38 +668,87 @@ function RestaurantContent() {
             </section>
           )}
 
-          {/* Menu tab */}
+          {/* Menu tab matching Media (58) */}
           {activeTab === "menu" && (
             <section className="space-y-3">
-              <h2 className="text-[15px] font-extrabold text-white">Menu</h2>
+              <p className="text-center text-[10px] font-bold tracking-[0.2em] text-white/40 uppercase">
+                — Useful Bits —
+              </p>
+              <div className="flex items-center justify-between">
+                <h2 className="text-[15px] font-extrabold text-white">Menu</h2>
+                <button
+                  type="button"
+                  aria-label="Search menu"
+                  onClick={() =>
+                    showToast(
+                      restaurant.supportsDelivery
+                        ? "Open Order Online menu to search items"
+                        : "Menu search is available on Order Online venues"
+                    )
+                  }
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-[#181b20] text-white/75"
+                >
+                  <Search className="h-3.5 w-3.5" />
+                </button>
+              </div>
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl border border-white/10 bg-[#181b20] p-3">
-                  <div className="flex h-28 items-center justify-center rounded-xl bg-white text-center text-[#0d0f12]">
-                    <div>
-                      <p className="text-[11px] font-black uppercase tracking-wider text-muted">
-                        Food Menu
+                <div className="rounded-2xl border border-white/10 bg-[#181b20] p-2.5">
+                  <div className="flex h-36 flex-col justify-between rounded-xl bg-white p-3 text-[#0d0f12]">
+                    <p className="border-b border-black/10 pb-1 text-center text-[9px] font-black tracking-wider uppercase">
+                      {restaurant.cuisine[0]} Specials
+                    </p>
+                    <div className="space-y-1.5 text-[8.5px] font-semibold text-black/75">
+                      <p className="flex justify-between">
+                        <span>Signature Platter</span>
+                        <span>₹320</span>
                       </p>
-                      <p className="mt-1 text-2xl">🍛</p>
-                      <p className="mt-1 text-[10px] font-semibold text-muted">
-                        {restaurant.cuisine[0]}
+                      <p className="flex justify-between">
+                        <span>House Starter</span>
+                        <span>₹220</span>
+                      </p>
+                      <p className="flex justify-between">
+                        <span>Chef&apos;s Special</span>
+                        <span>₹280</span>
+                      </p>
+                      <p className="flex justify-between">
+                        <span>Dessert Bowl</span>
+                        <span>₹160</span>
                       </p>
                     </div>
+                    <p className="text-center text-[8px] font-bold text-black/40">
+                      Page 1 / 12
+                    </p>
                   </div>
                   <p className="mt-2 text-[11.5px] font-bold text-white/85">
                     Food · 12 pages
                   </p>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-[#181b20] p-3">
-                  <div className="flex h-28 items-center justify-center rounded-xl bg-white text-center text-[#0d0f12]">
-                    <div>
-                      <p className="text-[11px] font-black uppercase tracking-wider text-muted">
-                        Beverages
+                <div className="rounded-2xl border border-white/10 bg-[#181b20] p-2.5">
+                  <div className="flex h-36 flex-col justify-between rounded-xl bg-white p-3 text-[#0d0f12]">
+                    <p className="border-b border-black/10 pb-1 text-center text-[9px] font-black tracking-wider uppercase">
+                      Drinks &amp; Coolers
+                    </p>
+                    <div className="space-y-1.5 text-[8.5px] font-semibold text-black/75">
+                      <p className="flex justify-between">
+                        <span>Cold Coffee</span>
+                        <span>₹140</span>
                       </p>
-                      <p className="mt-1 text-2xl">🥤</p>
-                      <p className="mt-1 text-[10px] font-semibold text-muted">
-                        Shakes &amp; Coffee
+                      <p className="flex justify-between">
+                        <span>Mint Mojito</span>
+                        <span>₹120</span>
+                      </p>
+                      <p className="flex justify-between">
+                        <span>Berry Shake</span>
+                        <span>₹170</span>
+                      </p>
+                      <p className="flex justify-between">
+                        <span>Iced Peach Tea</span>
+                        <span>₹110</span>
                       </p>
                     </div>
+                    <p className="text-center text-[8px] font-bold text-black/40">
+                      Page 1 / 3
+                    </p>
                   </div>
                   <p className="mt-2 text-[11.5px] font-bold text-white/85">
                     Drinks · 3 pages
@@ -565,31 +766,50 @@ function RestaurantContent() {
             </section>
           )}
 
-          {/* Photos tab */}
+          {/* Photos tab matching Media (59): 1 wide hero + 3-col thumbnail row */}
           {activeTab === "photos" && (
-            <section className="space-y-3">
+            <section className="space-y-2.5">
               <h2 className="text-[15px] font-extrabold text-white">Photos</h2>
-              <div className="grid grid-cols-2 gap-2">
-                {photos.map((url, i) => (
+              {photos[0] && (
+                <button
+                  type="button"
+                  onClick={() => setLightboxIdx(0)}
+                  className="block h-44 w-full overflow-hidden rounded-2xl bg-[#181b20] focus:outline-none"
+                >
+                  {!failedPhotos.has(photos[0]) ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={photos[0]}
+                      alt={`${restaurant.name} photo 1`}
+                      onError={() => markPhotoFailed(photos[0])}
+                      className="h-full w-full object-cover transition-transform hover:scale-[1.02]"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-white/35">
+                      <Utensils className="h-7 w-7" />
+                    </div>
+                  )}
+                </button>
+              )}
+              <div className="grid grid-cols-3 gap-2">
+                {photos.slice(1).map((url, idx) => (
                   <button
                     key={url}
                     type="button"
-                    onClick={() => setLightboxIdx(i)}
-                    className={`overflow-hidden rounded-2xl bg-[#181b20] focus:outline-none ${
-                      i === 0 ? "col-span-2 h-40" : "h-28"
-                    }`}
+                    onClick={() => setLightboxIdx(idx + 1)}
+                    className="h-24 overflow-hidden rounded-xl bg-[#181b20] focus:outline-none"
                   >
                     {!failedPhotos.has(url) ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={url}
-                        alt={`${restaurant.name} photo ${i + 1}`}
+                        alt={`${restaurant.name} photo ${idx + 2}`}
                         onError={() => markPhotoFailed(url)}
                         className="h-full w-full object-cover transition-transform hover:scale-105"
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-white/35">
-                        <Utensils className="h-6 w-6" />
+                        <Utensils className="h-5 w-5" />
                       </div>
                     )}
                   </button>
@@ -598,7 +818,7 @@ function RestaurantContent() {
             </section>
           )}
 
-          {/* Amenities + Location matching Media (33).jpg */}
+          {/* Amenities + Location + Support matching Media (60) */}
           {activeTab === "amenities" && (
             <section className="space-y-4">
               <div>
@@ -622,57 +842,127 @@ function RestaurantContent() {
                   Location
                 </h2>
                 <div className="mt-2.5 overflow-hidden rounded-2xl border border-white/10 bg-[#181b20]">
-                  <div className="relative flex h-28 items-center justify-center bg-gradient-to-br from-[#1f2937] via-[#111827] to-[#0f172a]">
-                    <MapPin className="h-8 w-8 text-[#ef4444]" />
-                    <span className="absolute right-2.5 bottom-2.5 rounded-lg bg-[#0d0f12]/80 px-2 py-0.5 text-[10px] font-bold text-white/80">
+                  <div className="relative flex h-28 items-center justify-center bg-[radial-gradient(circle_at_50%_40%,#243044_0%,#111827_55%,#0b1019_100%)]">
+                    <MapPin className="h-8 w-8 text-[#ef4444] drop-shadow" />
+                    <span className="absolute right-2.5 bottom-2.5 rounded-lg bg-[#0d0f12]/85 px-2 py-0.5 text-[10px] font-bold text-white/85">
                       {restaurant.distanceKm.toFixed(1)} km from VIT
                     </span>
                   </div>
-                  <p className="p-3 text-[11.5px] leading-relaxed text-white/75">
-                    {restaurant.address}
-                  </p>
+                  <div className="flex items-center justify-between gap-2 p-3">
+                    <p className="text-[11.5px] leading-relaxed text-white/75">
+                      {restaurant.address}
+                    </p>
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(restaurant.address)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Directions"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white hover:bg-white/20"
+                    >
+                      <Navigation className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => showToast("Help & support is simulated in this demo")}
+                className="flex w-full items-center justify-between rounded-2xl border border-[#fde047]/25 bg-[#fde047]/8 px-3.5 py-3 text-left"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Headphones className="h-4.5 w-4.5 shrink-0 text-[#fde047]" />
+                  <div>
+                    <p className="text-[11.5px] font-bold text-[#fde047]">
+                      Have queries or need help?
+                    </p>
+                    <p className="text-[10.5px] text-white/65">
+                      View help &amp; support
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-[#fde047]" />
+              </button>
             </section>
           )}
 
-          {/* Similar tab matching Media (34–35).jpg */}
+          {/* Similar tab matching Media (61–62): Two horizontal carousels */}
           {activeTab === "similar" && (
-            <section className="space-y-3">
-              <h2 className="text-[15px] font-extrabold text-white">
-                More near VIT Vellore
-              </h2>
-              <div className="grid grid-cols-2 gap-3">
-                {similarPlaces.map((place) => (
-                  <Link
-                    key={place.id}
-                    href={demoHref(`/restaurant/${place.id}`)}
-                    className="overflow-hidden rounded-2xl border border-white/10 bg-[#181b20]"
-                  >
-                    <div className="relative h-24 w-full">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={place.imageUrl}
-                        alt={place.name}
-                        className="h-full w-full object-cover"
-                      />
-                      <span className="absolute right-1.5 bottom-1.5 inline-flex items-center gap-0.5 rounded-md bg-[#1ba672] px-1.5 py-0.5 text-[10px] font-black text-white">
-                        ★ {place.avgRating.toFixed(1)}
-                      </span>
-                    </div>
-                    <div className="p-2.5">
-                      <p className="truncate text-[12px] font-extrabold text-white">
-                        {place.name}
-                      </p>
-                      <p className="truncate text-[10px] text-white/60">
-                        {place.distanceKm.toFixed(1)} km · {place.locality}
-                      </p>
-                      <p className="mt-1 truncate text-[10px] font-bold text-[#4ade80]">
-                        {place.deals[0]?.title ?? "Dineout available"}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
+            <section className="space-y-4">
+              <div>
+                <h2 className="mb-2.5 text-[14.5px] font-extrabold text-white">
+                  Recommended in {restaurant.cuisine[0]}
+                </h2>
+                <div className="flex gap-3 overflow-x-auto pb-1 no-scrollbar">
+                  {similarByCuisine.map((place) => (
+                    <Link
+                      key={place.id}
+                      href={demoHref(`/restaurant/${place.id}`)}
+                      className="w-[152px] shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-[#181b20]"
+                    >
+                      <div className="relative h-24 w-full">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={place.imageUrl}
+                          alt={place.name}
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute right-1.5 bottom-1.5 inline-flex items-center gap-0.5 rounded-md bg-[#1ba672] px-1.5 py-0.5 text-[10px] font-black text-white">
+                          ★ {place.avgRating.toFixed(1)}
+                        </span>
+                      </div>
+                      <div className="p-2.5">
+                        <p className="truncate text-[12px] font-extrabold text-white">
+                          {place.name}
+                        </p>
+                        <p className="truncate text-[10px] text-white/60">
+                          {place.distanceKm.toFixed(1)} km · {place.locality}
+                        </p>
+                        <p className="mt-1 truncate text-[10px] font-bold text-[#4ade80]">
+                          {place.deals[0]?.title ?? "Dineout available"}
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h2 className="mb-2.5 text-[14.5px] font-extrabold text-white">
+                  Near {restaurant.name}
+                </h2>
+                <div className="flex gap-3 overflow-x-auto pb-1 no-scrollbar">
+                  {nearbyPlaces.map((place) => (
+                    <Link
+                      key={place.id}
+                      href={demoHref(`/restaurant/${place.id}`)}
+                      className="w-[152px] shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-[#181b20]"
+                    >
+                      <div className="relative h-24 w-full">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={place.imageUrl}
+                          alt={place.name}
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute right-1.5 bottom-1.5 inline-flex items-center gap-0.5 rounded-md bg-[#1ba672] px-1.5 py-0.5 text-[10px] font-black text-white">
+                          ★ {place.avgRating.toFixed(1)}
+                        </span>
+                      </div>
+                      <div className="p-2.5">
+                        <p className="truncate text-[12px] font-extrabold text-white">
+                          {place.name}
+                        </p>
+                        <p className="truncate text-[10px] text-white/60">
+                          {place.distanceKm.toFixed(1)} km · {place.cuisine[0]}
+                        </p>
+                        <p className="mt-1 truncate text-[10px] font-bold text-[#4ade80]">
+                          {place.deals[0]?.title ?? "Dineout available"}
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
               </div>
             </section>
           )}

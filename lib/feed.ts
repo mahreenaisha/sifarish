@@ -2,6 +2,7 @@ import {
   COLLEGE_AGGREGATES,
   FRIENDSHIPS,
   RESTAURANTS,
+  SEED_LIKES,
   SEED_VISITS,
   getRestaurantById,
   getUserById,
@@ -279,4 +280,380 @@ export function getFriendsVisitedForRestaurant(
   }
 
   return result.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/* ------------------------------------------------------------------ */
+/*  Circle Proof, Stories, Mood Grid, Group Match & Buzzing Lists      */
+/* ------------------------------------------------------------------ */
+
+export function formatRelativeDate(dateStr: string, now = new Date()): string {
+  const target = new Date(`${dateStr}T12:00:00Z`);
+  if (Number.isNaN(target.getTime())) return dateStr;
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const targetUtc = Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), target.getUTCDate());
+  const diffDays = Math.round((todayUtc - targetUtc) / (24 * 60 * 60 * 1000));
+  if (diffDays <= 0) return "Today";
+  if (diffDays === 1) return "Yesterday";
+  if (diffDays < 14) return `${diffDays}d ago`;
+  return target.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+export interface CircleStoryVisit {
+  restaurant: Restaurant;
+  rating: number;
+  date: string;
+  visitType: VisitType;
+}
+
+export interface CircleStoryEntry {
+  user: User;
+  visits: CircleStoryVisit[];
+  latestRating: number;
+  latestDate: string;
+  avgRating: number;
+}
+
+export function getCircleStoryEntries(ctx: FeedContext): CircleStoryEntry[] {
+  const friendIds = getEffectiveFriendIds(ctx);
+  const allVisits = [...ctx.myRatings, ...SEED_VISITS];
+  const byUser = new Map<string, CircleStoryVisit[]>();
+
+  for (const visit of allVisits) {
+    if (!friendIds.has(visit.userId)) continue;
+    if (visit.userId === ctx.viewerId) continue;
+    if (ctx.visitType && (visit.visitType ?? "dineout") !== ctx.visitType) continue;
+    const owner = getEffectiveOwner(visit.userId, ctx);
+    if (!owner || !isVisibleToViewer(visit, owner, ctx.viewerId, friendIds)) continue;
+    const restaurant = getRestaurantById(visit.restaurantId);
+    if (!restaurant) continue;
+
+    const list = byUser.get(owner.id) ?? [];
+    if (!list.some((item) => item.restaurant.id === restaurant.id)) {
+      list.push({
+        restaurant,
+        rating: visit.rating,
+        date: visit.date,
+        visitType: visit.visitType ?? "dineout",
+      });
+    } else {
+      const idx = list.findIndex((item) => item.restaurant.id === restaurant.id);
+      if (visit.date > list[idx].date) {
+        list[idx] = {
+          restaurant,
+          rating: visit.rating,
+          date: visit.date,
+          visitType: visit.visitType ?? "dineout",
+        };
+      }
+    }
+    byUser.set(owner.id, list);
+  }
+
+  const entries: CircleStoryEntry[] = [];
+  for (const [userId, visits] of byUser.entries()) {
+    const user = getEffectiveOwner(userId, ctx);
+    if (!user || visits.length === 0) continue;
+    visits.sort((a, b) => b.date.localeCompare(a.date));
+    const avgRating =
+      Math.round((visits.reduce((sum, v) => sum + v.rating, 0) / visits.length) * 10) / 10;
+    entries.push({
+      user,
+      visits,
+      latestRating: visits[0].rating,
+      latestDate: visits[0].date,
+      avgRating,
+    });
+  }
+
+  return entries.sort((a, b) => b.latestDate.localeCompare(a.latestDate));
+}
+
+export type MoodId =
+  | "late_night"
+  | "cafes"
+  | "squad"
+  | "date_night"
+  | "budget"
+  | "chill";
+
+export interface MoodDefinition {
+  id: MoodId;
+  label: string;
+  emoji: string;
+  subtitle: string;
+  accentFrom: string;
+  accentTo: string;
+}
+
+export const DINEOUT_MOODS: MoodDefinition[] = [
+  {
+    id: "cafes",
+    label: "Top Cafés",
+    emoji: "☕",
+    subtitle: "Coffee & catch-ups",
+    accentFrom: "#3d2318",
+    accentTo: "#1f1512",
+  },
+  {
+    id: "squad",
+    label: "Squad Dinner",
+    emoji: "🍽️",
+    subtitle: "Groups & big tables",
+    accentFrom: "#351c47",
+    accentTo: "#191322",
+  },
+  {
+    id: "budget",
+    label: "Under ₹500",
+    emoji: "💸",
+    subtitle: "Pocket-friendly picks",
+    accentFrom: "#123428",
+    accentTo: "#111a18",
+  },
+  {
+    id: "late_night",
+    label: "Late Night",
+    emoji: "🌙",
+    subtitle: "Open past 10:30 PM",
+    accentFrom: "#1c2345",
+    accentTo: "#121521",
+  },
+  {
+    id: "date_night",
+    label: "Date Night",
+    emoji: "✨",
+    subtitle: "Rated 4.2+ ambience",
+    accentFrom: "#4a1b34",
+    accentTo: "#1c121b",
+  },
+  {
+    id: "chill",
+    label: "Chill & Wi-Fi",
+    emoji: "🎧",
+    subtitle: "Study or unwind",
+    accentFrom: "#1e2e36",
+    accentTo: "#12171b",
+  },
+];
+
+function parseCostValue(costForTwo: string): number {
+  const digits = costForTwo.replace(/[^0-9]/g, "");
+  return digits ? parseInt(digits, 10) : 9999;
+}
+
+export function restaurantMatchesMood(restaurant: Restaurant, moodId: MoodId): boolean {
+  const cuisines = restaurant.cuisine.join(" ").toLowerCase();
+  const amenities = restaurant.amenities.join(" ").toLowerCase();
+  const timings = restaurant.timings.toLowerCase();
+  const cost = parseCostValue(restaurant.costForTwo);
+
+  switch (moodId) {
+    case "cafes":
+      return /cafe|coffee|bakery|dessert|shake|tea/.test(cuisines);
+    case "squad":
+      return (
+        /group|family|seating|buffet|biryani|north indian|chinese/.test(
+          `${amenities} ${cuisines}`
+        ) || cost >= 600
+      );
+    case "budget":
+      return cost <= 500;
+    case "late_night":
+      return /11|11:30|12|midnight|1 am/.test(timings);
+    case "date_night":
+      return restaurant.avgRating >= 4.2 || /rooftop|ambience|ac|romantic|outdoor/.test(amenities);
+    case "chill":
+      return /wi-fi|wifi|ac|outdoor|cafe|bakery/.test(`${amenities} ${cuisines}`);
+  }
+}
+
+export interface GroupMemberMatch {
+  user: User;
+  rating?: number;
+  liked: boolean;
+  visited: boolean;
+}
+
+export type GroupMatchKind = "everyone_loved" | "try_together" | "mixed" | "split";
+
+export interface GroupMatchResult {
+  score: number;
+  kind: GroupMatchKind;
+  headline: string;
+  members: GroupMemberMatch[];
+}
+
+export function scoreGroupMatch(
+  restaurantId: string,
+  squadIds: string[],
+  ctx: FeedContext,
+  likedMap?: Record<string, string[]>
+): GroupMatchResult | null {
+  if (squadIds.length === 0) return null;
+  const friendIds = getEffectiveFriendIds(ctx);
+  const allVisits = [...ctx.myRatings, ...SEED_VISITS];
+  const members: GroupMemberMatch[] = [];
+
+  for (const uid of squadIds) {
+    const user = getEffectiveOwner(uid, ctx);
+    if (!user) continue;
+    const visibleVisits = allVisits.filter((v) => {
+      if (v.userId !== uid || v.restaurantId !== restaurantId) return false;
+      if (ctx.visitType && (v.visitType ?? "dineout") !== ctx.visitType) return false;
+      return isVisibleToViewer(v, user, ctx.viewerId, friendIds);
+    });
+    visibleVisits.sort((a, b) => b.date.localeCompare(a.date));
+    const latest = visibleVisits[0];
+    const likedList = likedMap?.[uid] ?? SEED_LIKES[uid] ?? [];
+    const liked = likedList.includes(restaurantId);
+    members.push({
+      user,
+      rating: latest?.rating,
+      liked,
+      visited: Boolean(latest),
+    });
+  }
+
+  if (members.length === 0) return null;
+
+  const visitedCount = members.filter((m) => m.visited).length;
+  const lovedCount = members.filter((m) => (m.rating ?? 0) >= 4 || m.liked).length;
+  const avgRated =
+    visitedCount > 0
+      ? members
+          .filter((m) => m.rating !== undefined)
+          .reduce((sum, m) => sum + (m.rating ?? 0), 0) / visitedCount
+      : 0;
+
+  if (visitedCount === members.length && avgRated >= 4) {
+    return {
+      score: 100 + avgRated * 10,
+      kind: "everyone_loved",
+      headline: `${members.length}/${members.length} friends loved it`,
+      members,
+    };
+  }
+  if (visitedCount === 0 && lovedCount === 0) {
+    return {
+      score: 65,
+      kind: "try_together",
+      headline: "New for the whole squad",
+      members,
+    };
+  }
+  if (lovedCount >= 1 && visitedCount < members.length) {
+    const champ = members.find((m) => (m.rating ?? 0) >= 4 || m.liked);
+    const untried = members.find((m) => !m.visited);
+    return {
+      score: 82 + avgRated * 5,
+      kind: "mixed",
+      headline:
+        champ && untried
+          ? `${champ.user.name} ${champ.rating ? `${champ.rating}★` : "liked"} · New for ${untried.user.name}`
+          : `${lovedCount}/${members.length} vouch for this`,
+      members,
+    };
+  }
+  return {
+    score: 40 + avgRated * 5,
+    kind: "split",
+    headline: `${lovedCount}/${members.length} would go back`,
+    members,
+  };
+}
+
+export interface BuzzingListRow {
+  restaurant: Restaurant;
+  primaryStat: string;
+  dealText: string;
+  friendBadge?: string;
+}
+
+export interface BuzzingListGroup {
+  id: string;
+  title: string;
+  subtitle: string;
+  accentColor: string;
+  href: string;
+  rows: BuzzingListRow[];
+}
+
+export function buildFreshBuzzingLists(
+  circleItems: FriendsFeedItem[],
+  collegeItems: CollegeFeedItem[],
+  demoHref: (path: string) => string
+): BuzzingListGroup[] {
+  const bestCircle = [...circleItems]
+    .sort((a, b) => b.avgFriendRating - a.avgFriendRating || b.friendRatings.length - a.friendRatings.length)
+    .slice(0, 4)
+    .map((item) => ({
+      restaurant: item.restaurant,
+      primaryStat: `${item.avgFriendRating.toFixed(1)}`,
+      dealText: item.restaurant.deals[0]?.title ?? item.restaurant.costForTwo,
+      friendBadge:
+        item.friendRatings.length === 1
+          ? `${item.friendRatings[0].user.name} rated`
+          : `${item.friendRatings.length} friends`,
+    }));
+
+  const mostVisited = [...collegeItems]
+    .sort((a, b) => b.studentsThisMonth - a.studentsThisMonth)
+    .slice(0, 4)
+    .map((item) => ({
+      restaurant: item.restaurant,
+      primaryStat: `${item.restaurant.avgRating.toFixed(1)}`,
+      dealText: `${item.studentsThisMonth} VIT diners this month`,
+      friendBadge: item.publicRatings[0] ? `${item.publicRatings[0].user.name}` : undefined,
+    }));
+
+  const allUnique = Array.from(
+    new Map(
+      [...circleItems.map((c) => c.restaurant), ...collegeItems.map((c) => c.restaurant)].map((r) => [
+        r.id,
+        r,
+      ])
+    ).values()
+  );
+
+  const bestDeals = [...allUnique]
+    .sort(
+      (a, b) =>
+        (b.deals[0]?.discountPercentage ?? 0) - (a.deals[0]?.discountPercentage ?? 0)
+    )
+    .slice(0, 4)
+    .map((restaurant) => ({
+      restaurant,
+      primaryStat: `${restaurant.avgRating.toFixed(1)}`,
+      dealText:
+        restaurant.deals[0]?.coverCharge === 0
+          ? `Free · ${restaurant.deals[0].title}`
+          : restaurant.deals[0]?.title ?? restaurant.costForTwo,
+    }));
+
+  return [
+    {
+      id: "circle-top",
+      title: "Circle's Highest Rated",
+      subtitle: "Verified scores from friends you trust",
+      accentColor: "#f47b86",
+      href: demoHref("/sifarish/trending?mode=dineout&scope=circle"),
+      rows: bestCircle,
+    },
+    {
+      id: "campus-buzz",
+      title: "Most Revisited at VIT",
+      subtitle: "Campus favourites this month",
+      accentColor: "#4ade80",
+      href: demoHref("/sifarish/trending?mode=dineout&scope=campus"),
+      rows: mostVisited,
+    },
+    {
+      id: "student-deals",
+      title: "Best Prebook Deals",
+      subtitle: "Biggest discounts near Katpadi",
+      accentColor: "#fde047",
+      href: demoHref("/sifarish/trending?mode=dineout&scope=campus"),
+      rows: bestDeals,
+    },
+  ].filter((g) => g.rows.length > 0);
 }

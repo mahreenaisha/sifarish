@@ -12,22 +12,33 @@ import {
   GraduationCap,
   Lock,
   ShoppingBag,
+  Users,
   UtensilsCrossed,
 } from "lucide-react";
 import { PrivacySheet } from "@/components/PrivacySheet";
+import { BuzzingListCards } from "@/components/sifarish/BuzzingListCards";
+import { CircleStoryStrip } from "@/components/sifarish/CircleStoryStrip";
+import { FeaturedDeck } from "@/components/sifarish/FeaturedDeck";
+import { MoodGrid } from "@/components/sifarish/MoodGrid";
+import { SquadPickerSheet } from "@/components/sifarish/SquadPickerSheet";
 import { SifarishCard } from "@/components/swiggy/SifarishCard";
 import { UserAvatar } from "@/components/swiggy/UserAvatar";
 import { getRestaurantById, getUserById } from "@/lib/data";
 import {
   buildCollegeFeed,
+  buildFreshBuzzingLists,
   buildFriendsFeed,
+  getCircleStoryEntries,
   resolveUserProfile,
+  restaurantMatchesMood,
+  scoreGroupMatch,
 } from "@/lib/feed";
+import type { MoodId } from "@/lib/feed";
 import { useDemoHref } from "@/lib/nav";
 import { getPointsBalance } from "@/lib/points";
 import { useSifarishStore } from "@/lib/store";
 import { useHydrated } from "@/lib/useHydrated";
-import type { Restaurant } from "@/lib/types";
+import type { Restaurant, User } from "@/lib/types";
 
 type SifarishMode = "dineout" | "delivery";
 
@@ -35,6 +46,14 @@ function parseCost(costForTwo: string): number {
   const digits = costForTwo.replace(/[^0-9]/g, "");
   return digits ? parseInt(digits, 10) : 9999;
 }
+
+const QUICK_CRAVINGS = [
+  { id: "north", label: "North Indian", match: /north indian|mughlai|tandoor/, emoji: "🍛" },
+  { id: "biryani", label: "Biryani", match: /biryani|hyderabadi|arabian/, emoji: "🥘" },
+  { id: "chinese", label: "Chinese", match: /chinese|asian|noodle|momos/, emoji: "🍜" },
+  { id: "desserts", label: "Desserts", match: /dessert|bakery|cake|ice cream|shake/, emoji: "🍰" },
+  { id: "cafe", label: "Café", match: /cafe|coffee|continental/, emoji: "☕" },
+];
 
 const FILTER_CHIPS = [
   { id: "all", label: "All" },
@@ -99,6 +118,10 @@ function SifarishContent() {
 
   const [mode, setMode] = useState<SifarishMode>("dineout");
   const [activeFilter, setActiveFilter] = useState<string>("all");
+  const [activeMood, setActiveMood] = useState<MoodId | null>(null);
+  const [activeCraving, setActiveCraving] = useState<string | null>(null);
+  const [squadOpen, setSquadOpen] = useState(false);
+  const [squadIds, setSquadIds] = useState<string[]>([]);
 
   const isVerified = hydrated && studentRewardsVerified;
   const needsModeChoice = isVerified && hydrated && !modeChosen;
@@ -118,38 +141,42 @@ function SifarishContent() {
     ? getRestaurantById(activeBooking.restaurantId)
     : undefined;
 
-  const friendsFeed = useMemo(
-    () =>
-      buildFriendsFeed({
-        viewerId,
-        currentUserId,
-        currentUserPrivacy: privacy,
-        myRatings,
-        acceptedFriendIds: friendIds,
-        profileOverrides,
-        visitType: mode,
-      }),
+  const feedCtx = useMemo(
+    () => ({
+      viewerId,
+      currentUserId,
+      currentUserPrivacy: privacy,
+      myRatings,
+      acceptedFriendIds: friendIds,
+      profileOverrides,
+      visitType: mode,
+    }),
     [viewerId, currentUserId, privacy, myRatings, friendIds, profileOverrides, mode]
   );
 
-  const collegeFeed = useMemo(
-    () =>
-      buildCollegeFeed({
-        viewerId,
-        currentUserId,
-        currentUserPrivacy: privacy,
-        myRatings,
-        acceptedFriendIds: friendIds,
-        profileOverrides,
-        visitType: mode,
-      }),
-    [viewerId, currentUserId, privacy, myRatings, friendIds, profileOverrides, mode]
-  );
+  const friendsFeed = useMemo(() => buildFriendsFeed(feedCtx), [feedCtx]);
+  const collegeFeed = useMemo(() => buildCollegeFeed(feedCtx), [feedCtx]);
+  const storyEntries = useMemo(() => getCircleStoryEntries(feedCtx), [feedCtx]);
+
+  const squadFriends = useMemo<User[]>(() => {
+    if (!hydrated) return [];
+    return friendIds
+      .map((fid) => resolveUserProfile(getUserById(fid), profileOverrides[fid]))
+      .filter((u): u is User => Boolean(u));
+  }, [hydrated, friendIds, profileOverrides]);
 
   const modeMatches = (r: Restaurant) =>
     mode === "delivery" ? r.supportsDelivery : true;
 
   const circleItems = friendsFeed.filter((item) => modeMatches(item.restaurant));
+  const buzzingGroups = useMemo(
+    () =>
+      mode === "dineout"
+        ? buildFreshBuzzingLists(circleItems, collegeFeed, demoHref)
+        : [],
+    [mode, circleItems, collegeFeed, demoHref]
+  );
+
   const campusSource =
     activeFilter === "friends"
       ? circleItems.map((c) => ({
@@ -174,12 +201,35 @@ function SifarishContent() {
 
   const myLikedIds = hydrated ? likedRestaurantIds?.[currentUserId] ?? [] : [];
 
-  const listItems = campusSource.filter((item) => {
-    if (activeFilter === "liked") {
-      return myLikedIds.includes(item.restaurant.id);
-    }
-    return matchesFilter(item.restaurant, activeFilter);
-  });
+  const listItems = campusSource
+    .filter((item) => {
+      if (activeFilter === "liked" && !myLikedIds.includes(item.restaurant.id)) {
+        return false;
+      }
+      if (activeMood && !restaurantMatchesMood(item.restaurant, activeMood)) {
+        return false;
+      }
+      if (activeCraving) {
+        const def = QUICK_CRAVINGS.find((q) => q.id === activeCraving);
+        if (def && !def.match.test(item.restaurant.cuisine.join(" ").toLowerCase())) {
+          return false;
+        }
+      }
+      return matchesFilter(item.restaurant, activeFilter);
+    })
+    .map((item) => ({
+      ...item,
+      groupMatch:
+        mode === "dineout" && squadIds.length > 0
+          ? scoreGroupMatch(item.restaurant.id, squadIds, feedCtx, likedRestaurantIds)
+          : null,
+    }))
+    .sort((a, b) => {
+      if (squadIds.length > 0 && a.groupMatch && b.groupMatch) {
+        return b.groupMatch.score - a.groupMatch.score;
+      }
+      return 0;
+    });
 
   const balance = hydrated ? getPointsBalance(pointsLedger) : 0;
   const reqCount = hydrated ? incomingRequests.length : 0;
@@ -380,6 +430,8 @@ function SifarishContent() {
                   onClick={() => {
                     setMode("dineout");
                     setActiveFilter("all");
+                    setActiveMood(null);
+                    setActiveCraving(null);
                   }}
                   style={
                     mode === "dineout"
@@ -405,6 +457,8 @@ function SifarishContent() {
                   onClick={() => {
                     setMode("delivery");
                     setActiveFilter("all");
+                    setActiveMood(null);
+                    setActiveCraving(null);
                   }}
                   className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-[12px] font-extrabold transition-all ${
                     mode === "delivery"
@@ -420,86 +474,112 @@ function SifarishContent() {
               </div>
             </div>
 
-            {/* Unified Circle Section -> "View all ›" opens dedicated /sifarish/trending */}
-            <section>
-              <div className="mb-2.5 flex items-center justify-between px-4">
-                <h2
-                  className={`text-[13.5px] font-extrabold ${
-                    isDark ? "text-white" : "text-ink"
-                  }`}
-                >
-                  Trending in your circle
-                </h2>
-                <Link
-                  href={demoHref(`/sifarish/trending?mode=${mode}&scope=circle`)}
-                  className={`text-[11.5px] font-bold ${
-                    isDark ? "text-[#f47b86]" : "text-swiggy-orange"
-                  }`}
-                >
-                  View all ›
-                </Link>
-              </div>
+            {/* Dineout: Circle Activity Rings + Stacked Depth Deck + Mood Grid + Buzzing Lists */}
+            {mode === "dineout" ? (
+              <>
+                <CircleStoryStrip entries={storyEntries} demoHref={demoHref} />
 
-              {circleItems.length === 0 ? (
-                <div
-                  className={`mx-4 rounded-2xl border border-dashed p-4 text-center ${
-                    isDark
-                      ? "border-white/15 bg-[#181b20]"
-                      : "border-line bg-surface"
-                  }`}
-                >
-                  <p
-                    className={`text-[13px] font-extrabold ${
-                      isDark ? "text-white" : "text-ink"
-                    }`}
-                  >
-                    No friend picks yet
-                  </p>
-                  <p
-                    className={`mt-1 text-[11.5px] ${
-                      isDark ? "text-white/60" : "text-muted"
-                    }`}
-                  >
-                    Add friends to see where they eat.
-                  </p>
+                {circleItems.length === 0 ? (
+                  <div className="mx-4 rounded-2xl border border-dashed border-white/15 bg-[#181b20] p-4 text-center">
+                    <p className="text-[13px] font-extrabold text-white">
+                      No friend picks yet
+                    </p>
+                    <p className="mt-1 text-[11.5px] text-white/60">
+                      Add friends to unlock Circle Proof &amp; featured picks.
+                    </p>
+                    <Link
+                      href={demoHref("/sifarish/profile?tab=friends")}
+                      style={{
+                        background:
+                          "linear-gradient(135deg, #5e1d67 0%, #c84558 100%)",
+                      }}
+                      className="mt-3 inline-block rounded-full px-4 py-1.5 text-[11px] font-bold text-white"
+                    >
+                      Add friends
+                    </Link>
+                  </div>
+                ) : (
+                  <FeaturedDeck items={circleItems} demoHref={demoHref} />
+                )}
+
+                <BuzzingListCards groups={buzzingGroups} demoHref={demoHref} />
+
+                {/* Mood picker sits right above the filter chips & restaurant list */}
+                <MoodGrid
+                  activeMood={activeMood}
+                  onSelectMood={(m) => {
+                    setActiveMood(m);
+                    setActiveCraving(null);
+                  }}
+                  circleItems={circleItems}
+                />
+              </>
+            ) : (
+              /* Order Online keeps the light-mode mini-portrait circle strip */
+              <section>
+                <div className="mb-2.5 flex items-center justify-between px-4">
+                  <h2 className="text-[13.5px] font-extrabold text-ink">
+                    Trending in your circle
+                  </h2>
                   <Link
-                    href={demoHref("/sifarish/profile?tab=friends")}
-                    style={
-                      isDark
-                        ? {
-                            background:
-                              "linear-gradient(135deg, #5e1d67 0%, #c84558 100%)",
-                          }
-                        : undefined
-                    }
-                    className={`mt-3 inline-block rounded-full px-4 py-1.5 text-[11px] font-bold text-white ${
-                      isDark ? "" : "bg-swiggy-orange"
-                    }`}
+                    href={demoHref(`/sifarish/trending?mode=${mode}&scope=circle`)}
+                    className="text-[11.5px] font-bold text-swiggy-orange"
                   >
-                    Add friends
+                    View all ›
                   </Link>
                 </div>
-              ) : (
-                <div className="flex gap-3 overflow-x-auto px-4 pb-1 no-scrollbar">
-                  {circleItems.slice(0, 6).map((item) => (
-                    <SifarishCard
-                      key={item.restaurant.id}
-                      variant="mini-portrait"
-                      restaurant={item.restaurant}
-                      href={getCardHref(item.restaurant.id)}
-                      ratings={item.friendRatings}
-                      avgFriendRating={item.avgFriendRating}
-                      studentsThisMonth={item.studentsThisMonth}
-                      dark={isDark}
-                      actionBadge={mode}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
 
-            {/* Filter Chips (including Friends only) */}
+                {circleItems.length === 0 ? (
+                  <div className="mx-4 rounded-2xl border border-dashed border-line bg-surface p-4 text-center">
+                    <p className="text-[13px] font-extrabold text-ink">
+                      No friend picks yet
+                    </p>
+                    <p className="mt-1 text-[11.5px] text-muted">
+                      Add friends to see where they eat.
+                    </p>
+                    <Link
+                      href={demoHref("/sifarish/profile?tab=friends")}
+                      className="mt-3 inline-block rounded-full bg-swiggy-orange px-4 py-1.5 text-[11px] font-bold text-white"
+                    >
+                      Add friends
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="flex gap-3 overflow-x-auto px-4 pb-1 no-scrollbar">
+                    {circleItems.slice(0, 6).map((item) => (
+                      <SifarishCard
+                        key={item.restaurant.id}
+                        variant="mini-portrait"
+                        restaurant={item.restaurant}
+                        href={getCardHref(item.restaurant.id)}
+                        ratings={item.friendRatings}
+                        avgFriendRating={item.avgFriendRating}
+                        studentsThisMonth={item.studentsThisMonth}
+                        dark={false}
+                        actionBadge={mode}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* Filter Chips + Squad Match Picker (Dineout) */}
             <div className="flex items-center gap-2 overflow-x-auto px-4 pb-1 no-scrollbar">
+              {mode === "dineout" && (
+                <button
+                  type="button"
+                  onClick={() => setSquadOpen(true)}
+                  className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[11.5px] font-extrabold transition-colors ${
+                    squadIds.length > 0
+                      ? "border-[#1ba672] bg-[#1ba672]/25 text-[#4ade80]"
+                      : "border-[#f47b86]/45 bg-[#6e2170]/25 text-[#ffd1d6]"
+                  }`}
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  {squadIds.length > 0 ? `Squad (${squadIds.length})` : "Going with…"}
+                </button>
+              )}
               {visibleChips.map((chip) => {
                 const active = activeFilter === chip.id;
                 return (
@@ -531,13 +611,17 @@ function SifarishContent() {
                     isDark ? "text-white" : "text-ink"
                   }`}
                 >
-                  {activeFilter === "friends"
-                    ? "From your circle"
-                    : activeFilter === "liked"
-                      ? "Your liked spots"
-                      : mode === "dineout"
-                        ? "Popular around campus"
-                        : "Popular for delivery"}
+                  {squadIds.length > 0 && mode === "dineout"
+                    ? "Matched for your squad"
+                    : activeMood
+                      ? `${activeMood.replace("_", " ")} picks`
+                      : activeFilter === "friends"
+                        ? "From your circle"
+                        : activeFilter === "liked"
+                          ? "Your liked spots"
+                          : mode === "dineout"
+                            ? `${listItems.length} restaurants to explore`
+                            : "Popular for delivery"}
                 </h2>
                 <Link
                   href={demoHref(`/sifarish/trending?mode=${mode}&scope=campus`)}
@@ -550,18 +634,71 @@ function SifarishContent() {
               </div>
 
               {listItems.length > 0 ? (
-                listItems.map((item) => (
-                  <SifarishCard
-                    key={item.restaurant.id}
-                    variant="full-vertical"
-                    restaurant={item.restaurant}
-                    href={getCardHref(item.restaurant.id)}
-                    ratings={item.ratings}
-                    avgFriendRating={item.avgFriendRating}
-                    studentsThisMonth={item.studentsThisMonth}
-                    dark={isDark}
-                    actionBadge={mode}
-                  />
+                listItems.map((item, idx) => (
+                  <div key={item.restaurant.id} className="space-y-3.5">
+                    <SifarishCard
+                      variant="full-vertical"
+                      restaurant={item.restaurant}
+                      href={getCardHref(item.restaurant.id)}
+                      ratings={item.ratings}
+                      avgFriendRating={item.avgFriendRating}
+                      studentsThisMonth={item.studentsThisMonth}
+                      dark={isDark}
+                      actionBadge={mode}
+                      groupMatch={item.groupMatch}
+                    />
+                    {/* Quick cravings row tucked mid-feed matching Swiggy Dineout Media (55) */}
+                    {mode === "dineout" && idx === 1 && listItems.length >= 3 && (
+                      <div className="py-1">
+                        <div className="mb-2 flex items-center justify-between">
+                          <h3 className="text-[13.5px] font-extrabold text-white">
+                            Explore quick cravings
+                          </h3>
+                          {activeCraving && (
+                            <button
+                              type="button"
+                              onClick={() => setActiveCraving(null)}
+                              className="text-[10.5px] font-bold text-[#f47b86]"
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex gap-3 overflow-x-auto pb-1 no-scrollbar">
+                          {QUICK_CRAVINGS.map((craving) => {
+                            const selected = activeCraving === craving.id;
+                            return (
+                              <button
+                                key={craving.id}
+                                type="button"
+                                onClick={() =>
+                                  setActiveCraving(selected ? null : craving.id)
+                                }
+                                className="flex shrink-0 flex-col items-center gap-1.5"
+                              >
+                                <span
+                                  className={`flex h-15 w-15 items-center justify-center rounded-full border-2 text-2xl transition-all ${
+                                    selected
+                                      ? "border-[#f47b86] bg-[#6e2170]/35"
+                                      : "border-white/10 bg-[#181b20]"
+                                  }`}
+                                >
+                                  {craving.emoji}
+                                </span>
+                                <span
+                                  className={`text-[10.5px] font-bold ${
+                                    selected ? "text-[#f47b86]" : "text-white/75"
+                                  }`}
+                                >
+                                  {craving.label}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 ))
               ) : (
                 <div
@@ -630,6 +767,19 @@ function SifarishContent() {
           </Link>
         </div>
       )}
+
+      <SquadPickerSheet
+        open={squadOpen}
+        friends={squadFriends}
+        selectedIds={squadIds}
+        onToggle={(uid) =>
+          setSquadIds((prev) =>
+            prev.includes(uid) ? prev.filter((id) => id !== uid) : [...prev, uid]
+          )
+        }
+        onClear={() => setSquadIds([])}
+        onClose={() => setSquadOpen(false)}
+      />
 
       <PrivacySheet
         open={needsModeChoice}
