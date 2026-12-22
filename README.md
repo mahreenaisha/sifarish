@@ -26,15 +26,15 @@ Students don't trust anonymous ratings — they trust where their friends actual
 
 ## Screenshots
 
-| Dineout Feed | Order Online Feed | Online Menu |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/02-sifarish-dineout.png" alt="Sifarish Dineout dark mode feed" width="230" /> | <img src="docs/screenshots/03-sifarish-order-online.png" alt="Sifarish Order Online light mode feed" width="230" /> | <img src="docs/screenshots/04-restaurant-menu.png" alt="Order Online menu with delivery coupons" width="230" /> |
-| Dark theme with Dineout offers & friend picks | Light theme with delivery ETAs & rankings | Delivery-only coupons & verified ratings |
+| Dineout Feed | Friend Story | Moods & Spots | Order Online |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/01-dineout-feed.png" alt="Sifarish Dineout feed with story circles and featured deck" width="175" /> | <img src="docs/screenshots/02-story-viewer.png" alt="Instagram-style friend story viewer" width="175" /> | <img src="docs/screenshots/03-moods-feed.png" alt="What's your mood today grid above restaurants" width="175" /> | <img src="docs/screenshots/04-order-online.png" alt="Sifarish Order Online light mode feed" width="175" /> |
+| Story rings & stacked deck | Full-bleed friend story | Live mood filters & cards | Light mode delivery feed |
 
-| Profile · Liked | Profile · Orders |
-| :---: | :---: |
-| <img src="docs/screenshots/05-profile-liked.png" alt="Sifarish profile Liked photo grid" width="240" /> | <img src="docs/screenshots/06-profile-orders.png" alt="Sifarish profile Orders and Bookings history" width="240" /> |
-| Saved food grid with quick Book & Order actions | Current & past Dineout bookings and deliveries |
+| Venue Detail | Online Menu | Profile · Liked | Profile · Orders |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/05-restaurant-detail.png" alt="Dineout restaurant detail with carousel and offers" width="175" /> | <img src="docs/screenshots/06-restaurant-menu.png" alt="Order Online menu with delivery coupons" width="175" /> | <img src="docs/screenshots/07-profile-liked.png" alt="Sifarish profile Liked photo grid" width="175" /> | <img src="docs/screenshots/08-profile-orders.png" alt="Sifarish profile Orders and Bookings history" width="175" /> |
+| Carousel, pills & offers | Delivery-only coupons | Saved spots photo grid | Bookings & deliveries |
 
 ---
 

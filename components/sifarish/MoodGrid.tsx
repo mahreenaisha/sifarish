@@ -1,7 +1,26 @@
 "use client";
 
+import { Coffee, Moon, Sparkles, Utensils, Wallet, Wifi } from "lucide-react";
 import { DINEOUT_MOODS, restaurantMatchesMood } from "@/lib/feed";
 import type { FriendsFeedItem, MoodId } from "@/lib/feed";
+
+const MOOD_ICONS: Record<MoodId, React.ComponentType<{ className?: string }>> = {
+  cafes: Coffee,
+  squad: Utensils,
+  budget: Wallet,
+  late_night: Moon,
+  date_night: Sparkles,
+  chill: Wifi,
+};
+
+const MOOD_ICON_COLORS: Record<MoodId, string> = {
+  cafes: "text-[#f6b17a]",
+  squad: "text-[#d8b4fe]",
+  budget: "text-[#4ade80]",
+  late_night: "text-[#93c5fd]",
+  date_night: "text-[#fda4af]",
+  chill: "text-[#67e8f9]",
+};
 
 interface MoodGridProps {
   activeMood: MoodId | null;
@@ -31,6 +50,7 @@ export function MoodGrid({ activeMood, onSelectMood, circleItems }: MoodGridProp
       <div className="grid grid-cols-3 gap-2">
         {DINEOUT_MOODS.map((mood) => {
           const active = activeMood === mood.id;
+          const Icon = MOOD_ICONS[mood.id];
           const friendSpots = circleItems.filter((item) =>
             restaurantMatchesMood(item.restaurant, mood.id)
           ).length;
@@ -58,8 +78,8 @@ export function MoodGrid({ activeMood, onSelectMood, circleItems }: MoodGridProp
               <span className="text-[11px] font-extrabold leading-tight text-white">
                 {mood.label}
               </span>
-              <span className="my-1.5 text-[24px] leading-none" role="img" aria-label={mood.label}>
-                {mood.emoji}
+              <span className="my-2 flex h-9 w-9 items-center justify-center rounded-xl bg-white/8">
+                <Icon className={`h-4.5 w-4.5 ${MOOD_ICON_COLORS[mood.id]}`} />
               </span>
               <span className="line-clamp-1 text-[9px] font-medium text-white/55">
                 {friendSpots > 0
