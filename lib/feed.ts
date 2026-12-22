@@ -298,60 +298,6 @@ export function formatRelativeDate(dateStr: string, now = new Date()): string {
   return target.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
-export interface CircleVerdict {
-  count: number;
-  avg: number | null;
-  wouldReturnCount: number;
-  deltaVsCampus: number | null;
-  verdictLabel: string;
-  sortedRatings: FriendRatingBadge[];
-}
-
-export function computeCircleVerdict(
-  ratings: FriendRatingBadge[],
-  campusAvg: number
-): CircleVerdict {
-  if (ratings.length === 0) {
-    return {
-      count: 0,
-      avg: null,
-      wouldReturnCount: 0,
-      deltaVsCampus: null,
-      verdictLabel: "Be the first from your circle",
-      sortedRatings: [],
-    };
-  }
-  const sorted = [...ratings].sort((a, b) => {
-    if (b.rating !== a.rating) return b.rating - a.rating;
-    return b.date.localeCompare(a.date);
-  });
-  const avg = Math.round((sorted.reduce((sum, r) => sum + r.rating, 0) / sorted.length) * 10) / 10;
-  const wouldReturnCount = sorted.filter((r) => r.rating >= 4).length;
-  const deltaVsCampus = Math.round((avg - campusAvg) * 10) / 10;
-
-  let verdictLabel = `${wouldReturnCount}/${sorted.length} would return`;
-  if (sorted.length === 1) {
-    const f = sorted[0];
-    verdictLabel =
-      f.rating >= 4.5
-        ? `${f.user.name} loved it`
-        : f.rating >= 4
-          ? `${f.user.name} recommends it`
-          : `${f.user.name} had mixed thoughts`;
-  } else if (wouldReturnCount === sorted.length) {
-    verdictLabel = `${sorted.length}/${sorted.length} friends would return`;
-  }
-
-  return {
-    count: sorted.length,
-    avg,
-    wouldReturnCount,
-    deltaVsCampus,
-    verdictLabel,
-    sortedRatings: sorted,
-  };
-}
-
 export interface CircleStoryVisit {
   restaurant: Restaurant;
   rating: number;

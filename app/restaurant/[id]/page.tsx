@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { RateSheet } from "@/components/RateSheet";
-import { CircleVerdictBar } from "@/components/sifarish/CircleVerdictBar";
+import { UserAvatar } from "@/components/swiggy/UserAvatar";
 import { RESTAURANTS, getRestaurantById } from "@/lib/data";
 import { fetchRestaurantDetails } from "@/lib/dineout-api";
 import { getFriendsVisitedForRestaurant } from "@/lib/feed";
@@ -486,13 +486,25 @@ function RestaurantContent() {
             )}
           </div>
 
-          {/* Interactive Circle Verdict Bar (Circle Avg vs VIT Avg + 1–5★ rail) */}
+          {/* Simple clickable friend rating chips */}
           {friendsVisited.length > 0 && (
-            <CircleVerdictBar
-              ratings={friendsVisited}
-              campusAvg={restaurant.avgRating}
-              demoHref={demoHref}
-            />
+            <div className="mt-3.5 flex gap-2 overflow-x-auto border-t border-white/10 pt-3 no-scrollbar">
+              {friendsVisited.map((item) => (
+                <Link
+                  key={item.user.id}
+                  href={demoHref(`/sifarish/user/${item.user.id}`)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-[#111418] py-1 pr-2.5 pl-1 transition-colors hover:border-white/25"
+                >
+                  <UserAvatar user={item.user} size="xs" />
+                  <span className="text-[11px] font-bold text-white">
+                    {item.user.name.split(" ")[0]}
+                  </span>
+                  <span className="inline-flex items-center text-[11px] font-extrabold text-[#fde047]">
+                    {item.rating}★
+                  </span>
+                </Link>
+              ))}
+            </div>
           )}
 
           {userCanRate && (

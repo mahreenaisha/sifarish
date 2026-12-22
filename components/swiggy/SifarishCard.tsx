@@ -3,9 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Heart, Sparkles, Star, Users } from "lucide-react";
-import { CircleVerdictBar } from "@/components/sifarish/CircleVerdictBar";
 import type { FriendRatingBadge, GroupMatchResult } from "@/lib/feed";
-import { useDemoHref } from "@/lib/nav";
 import { useSifarishStore } from "@/lib/store";
 import { useHydrated } from "@/lib/useHydrated";
 import type { Restaurant } from "@/lib/types";
@@ -65,7 +63,6 @@ export function SifarishCard({
   const [imgErr, setImgErr] = useState(false);
   const [justPopped, setJustPopped] = useState(false);
   const hydrated = useHydrated();
-  const demoHref = useDemoHref();
   const { currentUserId, likedRestaurantIds, toggleLikeRestaurant } =
     useSifarishStore();
 
@@ -380,16 +377,6 @@ export function SifarishCard({
         >
           {primaryOffer}
         </p>
-
-        {/* Rich Circle Proof Bar for Dineout Dark Cards */}
-        {dark && actionBadge === "dineout" && ratings.length > 0 && (
-          <CircleVerdictBar
-            ratings={ratings}
-            campusAvg={restaurant.avgRating}
-            demoHref={demoHref}
-            compact
-          />
-        )}
       </div>
     </Link>
   );

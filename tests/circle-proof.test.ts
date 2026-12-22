@@ -5,36 +5,14 @@ import {
   buildCollegeFeed,
   buildFreshBuzzingLists,
   buildFriendsFeed,
-  computeCircleVerdict,
   formatRelativeDate,
   getCircleStoryEntries,
   restaurantMatchesMood,
   scoreGroupMatch,
 } from "@/lib/feed";
-import type { FriendRatingBadge } from "@/lib/feed";
-import type { User, Visit } from "@/lib/types";
+import type { Visit } from "@/lib/types";
 
-const riya: User = {
-  id: "riya",
-  name: "Riya Sharma",
-  handle: "@riya",
-  initials: "RS",
-  avatarColor: "#6e2170",
-  privacy: "private",
-  college: "VIT Vellore",
-};
-
-const dev: User = {
-  id: "dev",
-  name: "Dev Patel",
-  handle: "@dev",
-  initials: "DP",
-  avatarColor: "#1ba672",
-  privacy: "public",
-  college: "VIT Vellore",
-};
-
-describe("Circle Proof helpers", () => {
+describe("Circle story, mood, squad & buzzing helpers", () => {
   it("formats relative dates cleanly", () => {
     const now = new Date("2026-12-21T12:00:00Z");
     assert.equal(formatRelativeDate("2026-12-21", now), "Today");
@@ -43,24 +21,7 @@ describe("Circle Proof helpers", () => {
     assert.match(formatRelativeDate("2026-11-10", now), /10 Nov/);
   });
 
-  it("computes Circle Verdict avg, delta vs campus, and return count", () => {
-    const empty = computeCircleVerdict([], 4.2);
-    assert.equal(empty.count, 0);
-    assert.equal(empty.avg, null);
-
-    const ratings: FriendRatingBadge[] = [
-      { user: riya, rating: 5, date: "2026-12-20", visitType: "dineout" },
-      { user: dev, rating: 4, date: "2026-12-19", visitType: "dineout" },
-    ];
-    const verdict = computeCircleVerdict(ratings, 4.1);
-    assert.equal(verdict.count, 2);
-    assert.equal(verdict.avg, 4.5);
-    assert.equal(verdict.wouldReturnCount, 2);
-    assert.equal(verdict.deltaVsCampus, 0.4);
-    assert.match(verdict.verdictLabel, /2\/2 friends would return/i);
-  });
-
-  it("excludes incognito / shared:false ratings from Circle Story entries", () => {
+  it("excludes incognito / shared:false ratings from story entries", () => {
     const secretVisit: Visit = {
       id: "secret-1",
       userId: "me",
@@ -79,6 +40,25 @@ describe("Circle Proof helpers", () => {
       visitType: "dineout",
     });
     assert.equal(asRiya.some((e) => e.user.id === "me"), false);
+  });
+
+  it("orders story entries newest-first with deduplicated visits per friend", () => {
+    const entries = getCircleStoryEntries({
+      viewerId: "me",
+      currentUserId: "me",
+      currentUserPrivacy: "private",
+      myRatings: [],
+      acceptedFriendIds: ["riya", "arjun", "dev", "meera"],
+      visitType: "dineout",
+    });
+    assert.ok(entries.length > 0);
+    for (let i = 1; i < entries.length; i++) {
+      assert.ok(entries[i - 1].latestDate >= entries[i].latestDate);
+    }
+    for (const entry of entries) {
+      const uniqueRestIds = new Set(entry.visits.map((v) => v.restaurant.id));
+      assert.equal(uniqueRestIds.size, entry.visits.length);
+    }
   });
 
   it("matches student mood tiles reliably against restaurant catalog", () => {
