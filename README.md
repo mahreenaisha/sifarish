@@ -20,11 +20,7 @@
 
 ## Demo
 
-<a href="docs/demo/sifarish-demo-v5.mp4">
-  <img src="docs/demo/sifarish-demo-v5-poster.png" alt="Watch the Sifarish v5 Demo Video" width="640" />
-</a>
-
-[▶ Watch / download the Sifarish Demo Video (v5 · 58s)](docs/demo/sifarish-demo-v5.mp4)
+https://github.com/user-attachments/assets/bd279c9b-643a-4d64-a423-e2d20071c9d9
 
 ---
 
