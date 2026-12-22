@@ -44,14 +44,6 @@ function parseCost(costForTwo: string): number {
   return digits ? parseInt(digits, 10) : 9999;
 }
 
-const QUICK_CRAVINGS = [
-  { id: "north", label: "North Indian", match: /north indian|mughlai|tandoor/, emoji: "🍛" },
-  { id: "biryani", label: "Biryani", match: /biryani|hyderabadi|arabian/, emoji: "🥘" },
-  { id: "chinese", label: "Chinese", match: /chinese|asian|noodle|momos/, emoji: "🍜" },
-  { id: "desserts", label: "Desserts", match: /dessert|bakery|cake|ice cream|shake/, emoji: "🍰" },
-  { id: "cafe", label: "Café", match: /cafe|coffee|continental/, emoji: "☕" },
-];
-
 const FILTER_CHIPS = [
   { id: "all", label: "All" },
   { id: "friends", label: "Friends" },
@@ -116,7 +108,6 @@ function SifarishContent() {
   const [mode, setMode] = useState<SifarishMode>("dineout");
   const [activeFilter, setActiveFilter] = useState<string>("all");
   const [activeMood, setActiveMood] = useState<MoodId | null>(null);
-  const [activeCraving, setActiveCraving] = useState<string | null>(null);
 
   const isVerified = hydrated && studentRewardsVerified;
   const needsModeChoice = isVerified && hydrated && !modeChosen;
@@ -195,12 +186,6 @@ function SifarishContent() {
     }
     if (activeMood && !restaurantMatchesMood(item.restaurant, activeMood)) {
       return false;
-    }
-    if (activeCraving) {
-      const def = QUICK_CRAVINGS.find((q) => q.id === activeCraving);
-      if (def && !def.match.test(item.restaurant.cuisine.join(" ").toLowerCase())) {
-        return false;
-      }
     }
     return matchesFilter(item.restaurant, activeFilter);
   });
@@ -405,7 +390,6 @@ function SifarishContent() {
                     setMode("dineout");
                     setActiveFilter("all");
                     setActiveMood(null);
-                    setActiveCraving(null);
                   }}
                   style={
                     mode === "dineout"
@@ -432,7 +416,6 @@ function SifarishContent() {
                     setMode("delivery");
                     setActiveFilter("all");
                     setActiveMood(null);
-                    setActiveCraving(null);
                   }}
                   className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-[12px] font-extrabold transition-all ${
                     mode === "delivery"
@@ -481,10 +464,7 @@ function SifarishContent() {
                 {/* Mood picker sits right above the filter chips & restaurant list */}
                 <MoodGrid
                   activeMood={activeMood}
-                  onSelectMood={(m) => {
-                    setActiveMood(m);
-                    setActiveCraving(null);
-                  }}
+                  onSelectMood={setActiveMood}
                   circleItems={circleItems}
                 />
               </>
@@ -592,70 +572,18 @@ function SifarishContent() {
               </div>
 
               {listItems.length > 0 ? (
-                listItems.map((item, idx) => (
-                  <div key={item.restaurant.id} className="space-y-3.5">
-                    <SifarishCard
-                      variant="full-vertical"
-                      restaurant={item.restaurant}
-                      href={getCardHref(item.restaurant.id)}
-                      ratings={item.ratings}
-                      avgFriendRating={item.avgFriendRating}
-                      studentsThisMonth={item.studentsThisMonth}
-                      dark={isDark}
-                      actionBadge={mode}
-                    />
-                    {/* Quick cravings row tucked mid-feed matching Swiggy Dineout Media (55) */}
-                    {mode === "dineout" && idx === 1 && listItems.length >= 3 && (
-                      <div className="py-1">
-                        <div className="mb-2 flex items-center justify-between">
-                          <h3 className="text-[13.5px] font-extrabold text-white">
-                            Explore quick cravings
-                          </h3>
-                          {activeCraving && (
-                            <button
-                              type="button"
-                              onClick={() => setActiveCraving(null)}
-                              className="text-[10.5px] font-bold text-[#f47b86]"
-                            >
-                              Clear
-                            </button>
-                          )}
-                        </div>
-                        <div className="flex gap-3 overflow-x-auto pb-1 no-scrollbar">
-                          {QUICK_CRAVINGS.map((craving) => {
-                            const selected = activeCraving === craving.id;
-                            return (
-                              <button
-                                key={craving.id}
-                                type="button"
-                                onClick={() =>
-                                  setActiveCraving(selected ? null : craving.id)
-                                }
-                                className="flex shrink-0 flex-col items-center gap-1.5"
-                              >
-                                <span
-                                  className={`flex h-15 w-15 items-center justify-center rounded-full border-2 text-2xl transition-all ${
-                                    selected
-                                      ? "border-[#f47b86] bg-[#6e2170]/35"
-                                      : "border-white/10 bg-[#181b20]"
-                                  }`}
-                                >
-                                  {craving.emoji}
-                                </span>
-                                <span
-                                  className={`text-[10.5px] font-bold ${
-                                    selected ? "text-[#f47b86]" : "text-white/75"
-                                  }`}
-                                >
-                                  {craving.label}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                listItems.map((item) => (
+                  <SifarishCard
+                    key={item.restaurant.id}
+                    variant="full-vertical"
+                    restaurant={item.restaurant}
+                    href={getCardHref(item.restaurant.id)}
+                    ratings={item.ratings}
+                    avgFriendRating={item.avgFriendRating}
+                    studentsThisMonth={item.studentsThisMonth}
+                    dark={isDark}
+                    actionBadge={mode}
+                  />
                 ))
               ) : (
                 <div
