@@ -502,6 +502,9 @@ function SifarishContent() {
                   <FeaturedDeck items={circleItems} demoHref={demoHref} />
                 )}
 
+                <BuzzingListCards groups={buzzingGroups} demoHref={demoHref} />
+
+                {/* Mood picker sits right above the filter chips & restaurant list */}
                 <MoodGrid
                   activeMood={activeMood}
                   onSelectMood={(m) => {
@@ -510,8 +513,6 @@ function SifarishContent() {
                   }}
                   circleItems={circleItems}
                 />
-
-                <BuzzingListCards groups={buzzingGroups} demoHref={demoHref} />
               </>
             ) : (
               /* Order Online keeps the light-mode mini-portrait circle strip */
