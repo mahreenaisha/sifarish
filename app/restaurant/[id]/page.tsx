@@ -35,6 +35,14 @@ import type { Restaurant } from "@/lib/types";
 
 type DetailTab = "offers" | "menu" | "photos" | "amenities" | "similar";
 
+const DETAIL_TABS: readonly { id: DetailTab; label: string }[] = [
+  { id: "offers", label: "Offers" },
+  { id: "menu", label: "Menu" },
+  { id: "photos", label: "Photos" },
+  { id: "amenities", label: "Amenities" },
+  { id: "similar", label: "Similar" },
+];
+
 const GALLERY_FALLBACKS = [
   "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80",
   "https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=900&q=80",
@@ -69,11 +77,85 @@ function RestaurantContent() {
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const heroScrollRef = useRef<HTMLDivElement | null>(null);
+  const pageScrollRef = useRef<HTMLDivElement | null>(null);
+  const sectionRefs = useRef<Record<DetailTab, HTMLElement | null>>({
+    offers: null,
+    menu: null,
+    photos: null,
+    amenities: null,
+    similar: null,
+  });
+  const scrollLockRef = useRef<number | null>(null);
   const [activeTab, setActiveTab] = useState<DetailTab>("offers");
   const [offerTab, setOfferTab] = useState<"prebooking" | "walkin">("prebooking");
   const [collapsed, setCollapsed] = useState(false);
   const [rateOpen, setRateOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  const scrollToSection = useCallback((tab: DetailTab) => {
+    setActiveTab(tab);
+    const container = pageScrollRef.current;
+    const section = sectionRefs.current[tab];
+    if (!container || !section) return;
+
+    if (scrollLockRef.current !== null) {
+      window.clearTimeout(scrollLockRef.current);
+    }
+    scrollLockRef.current = window.setTimeout(() => {
+      scrollLockRef.current = null;
+    }, 650);
+
+    const stickyOffset = 112; // collapsed header (~53px) + sticky tab bar (~51px) + breathing room
+    const targetTop =
+      section.getBoundingClientRect().top -
+      container.getBoundingClientRect().top +
+      container.scrollTop -
+      stickyOffset;
+    container.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+  }, []);
+
+  const handlePageScroll = useCallback(() => {
+    const container = pageScrollRef.current;
+    if (!container) return;
+
+    const shouldCollapse = container.scrollTop > 180;
+    setCollapsed((prev) => (prev !== shouldCollapse ? shouldCollapse : prev));
+
+    // Skip spy updates briefly during tab-tap smooth scrolling to prevent flicker
+    if (scrollLockRef.current !== null) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const atBottom =
+      container.scrollTop + container.clientHeight >= container.scrollHeight - 24;
+    if (atBottom) {
+      setActiveTab((prev) => (prev === "similar" ? prev : "similar"));
+      return;
+    }
+
+    const activationY = containerRect.top + 132;
+    let nextTab: DetailTab = "offers";
+    for (const { id: tabId } of DETAIL_TABS) {
+      const el = sectionRefs.current[tabId];
+      if (el && el.getBoundingClientRect().top <= activationY) {
+        nextTab = tabId;
+      }
+    }
+    setActiveTab((prev) => (prev !== nextTab ? nextTab : prev));
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (scrollLockRef.current !== null) {
+        window.clearTimeout(scrollLockRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    setActiveTab("offers");
+    setCollapsed(false);
+    pageScrollRef.current?.scrollTo({ top: 0 });
+  }, [id]);
 
   const photos = useMemo(() => {
     const primary = restaurant?.imageUrl ? [restaurant.imageUrl] : [];
@@ -269,10 +351,8 @@ function RestaurantContent() {
       </div>
 
       <div
-        onScroll={(e) => {
-          const shouldCollapse = e.currentTarget.scrollTop > 180;
-          if (shouldCollapse !== collapsed) setCollapsed(shouldCollapse);
-        }}
+        ref={pageScrollRef}
+        onScroll={handlePageScroll}
         className="flex-1 overflow-y-auto pb-36 no-scrollbar"
       >
         {/* Scrollable Hero Image Carousel + Floating Nav */}
@@ -417,7 +497,7 @@ function RestaurantContent() {
 
           <button
             type="button"
-            onClick={() => setActiveTab("photos")}
+            onClick={() => scrollToSection("photos")}
             className="absolute right-3.5 bottom-9 inline-flex items-center gap-1 rounded-lg bg-black/65 px-2 py-1 text-[10.5px] font-bold text-white backdrop-blur-sm hover:bg-black/80"
           >
             <ImageIcon className="h-3 w-3" /> {activePhotoIdx + 1}/{photos.length}
@@ -532,28 +612,21 @@ function RestaurantContent() {
           </div>
         )}
 
-        {/* Sticky Pill Tabs matching Media (57–62).jpg */}
+        {/* Sticky Pill Tabs with scroll-spy matching Swiggy Dineout */}
         <div
           className={`sticky z-20 mt-4 bg-[#0d0f12]/95 px-3 py-2 backdrop-blur-md transition-all ${
             collapsed ? "top-[53px]" : "top-0"
           }`}
         >
           <div className="flex items-center gap-1 rounded-full bg-[#181b20] p-1">
-            {(
-              [
-                { id: "offers", label: "Offers" },
-                { id: "menu", label: "Menu" },
-                { id: "photos", label: "Photos" },
-                { id: "amenities", label: "Amenities" },
-                { id: "similar", label: "Similar" },
-              ] as const
-            ).map((t) => {
+            {DETAIL_TABS.map((t) => {
               const active = activeTab === t.id;
               return (
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setActiveTab(t.id)}
+                  aria-current={active ? "true" : undefined}
+                  onClick={() => scrollToSection(t.id)}
                   className={`flex-1 rounded-full py-1.5 text-[11px] font-extrabold transition-colors ${
                     active ? "bg-white text-[#0d0f12]" : "text-white/65 hover:text-white"
                   }`}
@@ -565,10 +638,15 @@ function RestaurantContent() {
           </div>
         </div>
 
-        <div className="space-y-4 px-3.5 pt-2">
-          {/* Offers tab matching Media (57–58) */}
-          {activeTab === "offers" && (
-            <section className="space-y-3">
+        <div className="space-y-6 px-3.5 pt-2 pb-6">
+          {/* Offers section matching Media (57–58) */}
+          <section
+            ref={(el) => {
+              sectionRefs.current.offers = el;
+            }}
+            id="section-offers"
+            className="space-y-3"
+          >
               <h2 className="text-[15px] font-extrabold text-white">
                 Offers for you
               </h2>
@@ -666,11 +744,15 @@ function RestaurantContent() {
                 </Link>
               )}
             </section>
-          )}
 
-          {/* Menu tab matching Media (58) */}
-          {activeTab === "menu" && (
-            <section className="space-y-3">
+          {/* Menu section matching Media (58) */}
+          <section
+            ref={(el) => {
+              sectionRefs.current.menu = el;
+            }}
+            id="section-menu"
+            className="space-y-3 border-t border-white/8 pt-6"
+          >
               <p className="text-center text-[10px] font-bold tracking-[0.2em] text-white/40 uppercase">
                 — Useful Bits —
               </p>
@@ -764,11 +846,15 @@ function RestaurantContent() {
                 </Link>
               )}
             </section>
-          )}
 
-          {/* Photos tab matching Media (59): 1 wide hero + 3-col thumbnail row */}
-          {activeTab === "photos" && (
-            <section className="space-y-2.5">
+          {/* Photos section matching Media (59): 1 wide hero + 3-col thumbnail row */}
+          <section
+            ref={(el) => {
+              sectionRefs.current.photos = el;
+            }}
+            id="section-photos"
+            className="space-y-2.5 border-t border-white/8 pt-6"
+          >
               <h2 className="text-[15px] font-extrabold text-white">Photos</h2>
               {photos[0] && (
                 <button
@@ -816,11 +902,15 @@ function RestaurantContent() {
                 ))}
               </div>
             </section>
-          )}
 
           {/* Amenities + Location + Support matching Media (60) */}
-          {activeTab === "amenities" && (
-            <section className="space-y-4">
+          <section
+            ref={(el) => {
+              sectionRefs.current.amenities = el;
+            }}
+            id="section-amenities"
+            className="space-y-4 border-t border-white/8 pt-6"
+          >
               <div>
                 <h2 className="text-[15px] font-extrabold text-white">
                   Amenities ({restaurant.amenities.length})
@@ -884,11 +974,15 @@ function RestaurantContent() {
                 <ChevronRight className="h-4 w-4 text-[#fde047]" />
               </button>
             </section>
-          )}
 
-          {/* Similar tab matching Media (61–62): Two horizontal carousels */}
-          {activeTab === "similar" && (
-            <section className="space-y-4">
+          {/* Similar section matching Media (61–62): Two horizontal carousels */}
+          <section
+            ref={(el) => {
+              sectionRefs.current.similar = el;
+            }}
+            id="section-similar"
+            className="space-y-4 border-t border-white/8 pt-6"
+          >
               <div>
                 <h2 className="mb-2.5 text-[14.5px] font-extrabold text-white">
                   Recommended in {restaurant.cuisine[0]}
@@ -965,7 +1059,6 @@ function RestaurantContent() {
                 </div>
               </div>
             </section>
-          )}
         </div>
       </div>
 
