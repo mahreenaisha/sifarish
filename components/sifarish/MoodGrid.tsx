@@ -1,25 +1,22 @@
 "use client";
 
-import { Coffee, Moon, Sparkles, Utensils, Wallet, Wifi } from "lucide-react";
+import { useState } from "react";
 import { DINEOUT_MOODS, restaurantMatchesMood } from "@/lib/feed";
 import type { FriendsFeedItem, MoodId } from "@/lib/feed";
 
-const MOOD_ICONS: Record<MoodId, React.ComponentType<{ className?: string }>> = {
-  cafes: Coffee,
-  squad: Utensils,
-  budget: Wallet,
-  late_night: Moon,
-  date_night: Sparkles,
-  chill: Wifi,
-};
-
-const MOOD_ICON_COLORS: Record<MoodId, string> = {
-  cafes: "text-[#f6b17a]",
-  squad: "text-[#d8b4fe]",
-  budget: "text-[#4ade80]",
-  late_night: "text-[#93c5fd]",
-  date_night: "text-[#fda4af]",
-  chill: "text-[#67e8f9]",
+const MOOD_IMAGES: Record<MoodId, string> = {
+  cafes:
+    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=600&q=80",
+  squad:
+    "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80",
+  budget:
+    "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80",
+  late_night:
+    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80",
+  date_night:
+    "https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=600&q=80",
+  chill:
+    "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80",
 };
 
 interface MoodGridProps {
@@ -29,28 +26,29 @@ interface MoodGridProps {
 }
 
 export function MoodGrid({ activeMood, onSelectMood, circleItems }: MoodGridProps) {
+  const [failedIds, setFailedIds] = useState<Set<MoodId>>(() => new Set());
+
   return (
     <section className="px-4">
       <div className="mb-2.5 flex items-center justify-between">
-        <h2 className="text-[14.5px] font-extrabold text-white">
+        <h2 className="text-[15px] font-extrabold tracking-tight text-white">
           What&apos;s your mood today?
         </h2>
         {activeMood && (
           <button
             type="button"
             onClick={() => onSelectMood(null)}
-            className="text-[11px] font-bold text-[#f47b86]"
+            className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10.5px] font-bold text-[#ff8fa3] transition-colors hover:bg-white/15"
           >
             Clear
           </button>
         )}
       </div>
 
-      {/* 2×3 Dark Rounded Tiles inspired by Swiggy Dineout Media (50) */}
+      {/* 2×3 full-bleed photographic mood cards */}
       <div className="grid grid-cols-3 gap-2">
         {DINEOUT_MOODS.map((mood) => {
           const active = activeMood === mood.id;
-          const Icon = MOOD_ICONS[mood.id];
           const friendSpots = circleItems.filter((item) =>
             restaurantMatchesMood(item.restaurant, mood.id)
           ).length;
@@ -64,28 +62,58 @@ export function MoodGrid({ activeMood, onSelectMood, circleItems }: MoodGridProp
               style={{
                 background: `linear-gradient(155deg, ${mood.accentFrom} 0%, ${mood.accentTo} 100%)`,
               }}
-              className={`relative flex flex-col items-center justify-between rounded-2xl border px-2 pt-3 pb-2.5 text-center transition-all active:scale-[0.97] ${
+              className={`group relative h-[112px] overflow-hidden rounded-[18px] border text-left transition-all duration-200 active:scale-[0.97] ${
                 active
-                  ? "border-[#f47b86] ring-1 ring-[#f47b86]/60"
-                  : "border-white/8 hover:border-white/25"
+                  ? "border-[#ff6b81] ring-2 ring-[#ff6b81]/55"
+                  : "border-white/10 hover:border-white/30"
               }`}
             >
+              {!failedIds.has(mood.id) && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={MOOD_IMAGES[mood.id]}
+                  alt=""
+                  aria-hidden="true"
+                  onError={() =>
+                    setFailedIds((prev) => {
+                      if (prev.has(mood.id)) return prev;
+                      const next = new Set(prev);
+                      next.add(mood.id);
+                      return next;
+                    })
+                  }
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  draggable={false}
+                />
+              )}
+
+              {/* Bottom editorial scrim for crisp text legibility */}
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "linear-gradient(180deg, rgba(10,12,16,0.12) 0%, rgba(10,12,16,0.28) 42%, rgba(10,12,16,0.92) 100%)",
+                }}
+              />
+
+              {/* Subtle top-right count pill — never collides with title */}
               {friendSpots > 0 && (
-                <span className="absolute top-1.5 right-1.5 rounded-full bg-black/50 px-1.5 py-[1px] text-[8.5px] font-extrabold text-[#4ade80]">
+                <span className="absolute top-2 right-2 inline-flex min-w-[18px] items-center justify-center rounded-full bg-black/55 px-1.5 py-[2px] text-[9.5px] font-extrabold leading-none text-white backdrop-blur-sm">
                   {friendSpots}
                 </span>
               )}
-              <span className="text-[11px] font-extrabold leading-tight text-white">
-                {mood.label}
-              </span>
-              <span className="my-2 flex h-9 w-9 items-center justify-center rounded-xl bg-white/8">
-                <Icon className={`h-4.5 w-4.5 ${MOOD_ICON_COLORS[mood.id]}`} />
-              </span>
-              <span className="line-clamp-1 text-[9px] font-medium text-white/55">
-                {friendSpots > 0
-                  ? `${friendSpots} friend ${friendSpots === 1 ? "pick" : "picks"}`
-                  : mood.subtitle}
-              </span>
+
+              {/* Bottom-left bold mood label */}
+              <div className="relative z-10 flex h-full flex-col justify-end p-2.5">
+                <span className="text-[12px] font-black leading-[1.15] text-white drop-shadow-sm">
+                  {mood.label}
+                </span>
+                <span className="mt-0.5 truncate text-[9.5px] font-semibold text-white/70">
+                  {friendSpots > 0
+                    ? `${friendSpots} ${friendSpots === 1 ? "spot" : "spots"}`
+                    : mood.subtitle}
+                </span>
+              </div>
             </button>
           );
         })}
