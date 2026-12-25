@@ -6,6 +6,7 @@ import {
   ensureSystemCaTrust,
   formatOAuthError,
   generatePkcePair,
+  getOrRegisterClientId,
 } from "@/lib/mcp/oauth";
 import { parseMcpToolResult } from "@/lib/mcp/parse";
 
@@ -139,6 +140,34 @@ describe("Swiggy MCP OAuth 2.1 PKCE helpers", () => {
       ensureSystemCaTrust();
       ensureSystemCaTrust();
     });
+  });
+
+  it("handles unwritable client cache paths and reuses in-memory client_id", async () => {
+    const origPath = process.env.MCP_CLIENT_CACHE_PATH;
+    const origFetch = globalThis.fetch;
+    let registerCalls = 0;
+
+    process.env.MCP_CLIENT_CACHE_PATH = "/nonexistent-readonly-dir/sub/.mcp-client.json";
+    globalThis.fetch = (async () => {
+      registerCalls += 1;
+      return new Response(JSON.stringify({ client_id: "dcr-client-42" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as typeof fetch;
+
+    try {
+      const redirect = "https://example.vercel.app/api/auth/callback";
+      const first = await getOrRegisterClientId(redirect);
+      const second = await getOrRegisterClientId(redirect);
+      assert.equal(first, "dcr-client-42");
+      assert.equal(second, "dcr-client-42");
+      assert.equal(registerCalls, 1);
+    } finally {
+      globalThis.fetch = origFetch;
+      if (origPath === undefined) delete process.env.MCP_CLIENT_CACHE_PATH;
+      else process.env.MCP_CLIENT_CACHE_PATH = origPath;
+    }
   });
 });
 

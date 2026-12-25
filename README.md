@@ -12,7 +12,7 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=flat-square&logo=tailwindcss&logoColor=white)
 ![Zustand](https://img.shields.io/badge/State-Zustand-6e2170?style=flat-square)
 ![MCP](https://img.shields.io/badge/Swiggy_Dineout-MCP_OAuth_2.1-FF5200?style=flat-square)
-![Tests](https://img.shields.io/badge/Tests-71_passing-1ba672?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-72_passing-1ba672?style=flat-square)
 
 </div>
 

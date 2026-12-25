@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import tls from "node:tls";
 
@@ -56,7 +57,16 @@ export const COOKIE_REFRESH = "swiggy_mcp_refresh";
 export const COOKIE_EXPIRES = "swiggy_mcp_expires_at";
 export const COOKIE_PKCE = "swiggy_mcp_pkce";
 
-const CLIENT_CACHE_PATH = path.join(process.cwd(), ".mcp-client.json");
+const memoryClientCache = new Map<string, string>();
+
+function getClientCachePath(): string {
+  if (process.env.MCP_CLIENT_CACHE_PATH) return process.env.MCP_CLIENT_CACHE_PATH;
+  // Serverless hosts (Vercel/Lambda) mount process.cwd() read-only (/var/task).
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    return path.join(os.tmpdir(), "sifarish-mcp-client.json");
+  }
+  return path.join(process.cwd(), ".mcp-client.json");
+}
 
 interface CachedClient {
   client_id: string;
@@ -82,14 +92,20 @@ export function generatePkcePair() {
 
 export async function getOrRegisterClientId(redirectUri: string): Promise<string> {
   ensureSystemCaTrust();
+
+  const memHit = memoryClientCache.get(redirectUri);
+  if (memHit) return memHit;
+
+  const cachePath = getClientCachePath();
   try {
-    const raw = await fs.readFile(CLIENT_CACHE_PATH, "utf8");
+    const raw = await fs.readFile(cachePath, "utf8");
     const cached = JSON.parse(raw) as CachedClient;
     if (cached.client_id && cached.redirect_uri === redirectUri) {
+      memoryClientCache.set(redirectUri, cached.client_id);
       return cached.client_id;
     }
   } catch {
-    // Cache doesn't exist yet; register dynamically.
+    // Cache doesn't exist or isn't readable; register dynamically.
   }
 
   const res = await fetch(`${SWIGGY_MCP_BASE}/auth/register`, {
@@ -115,11 +131,18 @@ export async function getOrRegisterClientId(redirectUri: string): Promise<string
     throw new Error("Swiggy DCR did not return client_id");
   }
 
-  await fs.writeFile(
-    CLIENT_CACHE_PATH,
-    JSON.stringify({ client_id: data.client_id, redirect_uri: redirectUri }, null, 2),
-    "utf8"
-  );
+  memoryClientCache.set(redirectUri, data.client_id);
+
+  // Best-effort disk cache: never fail OAuth on read-only serverless filesystems.
+  try {
+    await fs.writeFile(
+      cachePath,
+      JSON.stringify({ client_id: data.client_id, redirect_uri: redirectUri }, null, 2),
+      "utf8"
+    );
+  } catch {
+    // Non-fatal: in-memory cache still covers warm invocations.
+  }
 
   return data.client_id;
 }
