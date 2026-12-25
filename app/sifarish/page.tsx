@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  CheckCircle2,
   ChevronRight,
   Coins,
   EyeOff,
@@ -319,60 +318,47 @@ function SifarishContent() {
           <WavyHeaderEdge fill={surfaceFill} />
         </header>
 
-        {/* Student Rewards Unlock Gate (starts unverified) */}
+        {/* Student Rewards Unlock Gate (any university campus) */}
         {showGate ? (
-          <div className="px-4 pt-5 pb-8">
-            <div className="rounded-[24px] border border-line bg-white p-5 text-center shadow-[0_6px_24px_rgba(43,19,95,0.08)]">
+          <div className="px-4 pt-6 pb-8">
+            <div className="rounded-[28px] border border-line bg-white px-6 py-7 text-center shadow-[0_10px_30px_rgba(43,19,95,0.08)]">
               <div
                 style={{
                   background:
                     "linear-gradient(135deg, #2b135f 0%, #6e2170 55%, #d64e5a 100%)",
                 }}
-                className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl text-white shadow-md"
+                className="mx-auto flex h-16 w-16 items-center justify-center rounded-[20px] text-white shadow-lg"
               >
                 <GraduationCap className="h-8 w-8" />
               </div>
 
-              <span className="mt-4 inline-flex items-center gap-1 rounded-full bg-swiggy-soft px-2.5 py-0.5 text-[10.5px] font-extrabold text-swiggy-orange">
+              <span className="mt-4 inline-flex items-center gap-1 rounded-full bg-swiggy-soft px-3 py-1 text-[10.5px] font-extrabold text-swiggy-orange">
                 <Lock className="h-3 w-3" />
-                Swiggy Student Rewards
+                Student Rewards
               </span>
 
-              <h2 className="mt-2.5 text-[20px] font-black leading-tight text-ink">
-                Word of mouth, verified.
+              <h2 className="mt-3 text-[22px] font-black leading-tight tracking-tight text-ink">
+                Word of mouth,
+                <br />
+                verified.
               </h2>
-              <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
-                Verify your @vitstudent.ac.in email to see where your friends eat and unlock campus perks.
+              <p className="mx-auto mt-2 max-w-[230px] text-[12.5px] leading-relaxed text-muted">
+                Verify your university email to unlock your campus circle.
               </p>
-
-              <div className="mt-4 space-y-2 rounded-2xl bg-surface p-3 text-left text-[11.5px] font-semibold text-ink-soft">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-action-green" />
-                  <span>Public, Private, and Incognito modes</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-action-green" />
-                  <span>Ratings only from verified visits</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-action-green" />
-                  <span>+10 pts per rating (max 5 per week)</span>
-                </div>
-              </div>
 
               <button
                 type="button"
                 onClick={() => verifyStudentRewards()}
-                className="mt-5 w-full rounded-[14px] bg-swiggy-orange py-3.5 text-[13.5px] font-extrabold text-white shadow-sm transition-colors hover:bg-swiggy-hover"
+                className="mt-6 w-full rounded-[14px] bg-swiggy-orange py-3.5 text-[13.5px] font-extrabold text-white shadow-sm transition-colors hover:bg-swiggy-hover"
               >
-                Verify VIT Student ID
+                Verify university email
               </button>
 
               <Link
                 href="/student-rewards"
-                className="mt-3 inline-block text-[11.5px] font-bold text-[#6e2170]"
+                className="mt-3.5 inline-block text-[11.5px] font-bold text-[#6e2170]"
               >
-                View all Student Rewards benefits ›
+                Student Rewards ›
               </Link>
             </div>
           </div>

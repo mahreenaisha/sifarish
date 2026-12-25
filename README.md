@@ -107,7 +107,7 @@ Open `http://localhost:3000` and tap the **Sifarish** sub-tab under **Food**.
 
 ## Credits
 
-- **Demo Video Production:** Built with **[Bayaan](https://github.com/saqib40/bayaan)** by **Saqib Hussain Dar ([@saqib40](https://github.com/saqib40))** and Remotion.
+**Demo Video Production:** Built with **[Bayaan](https://github.com/saqib40/bayaan)** by **Saqib Hussain Dar ([@saqib40](https://github.com/saqib40))** and Remotion.
 
 ---
 

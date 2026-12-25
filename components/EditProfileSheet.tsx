@@ -246,7 +246,7 @@ export function EditProfileSheet({
                     onChange={(e) => setBio(e.target.value)}
                     maxLength={100}
                     rows={3}
-                    placeholder="What's your go-to VIT food spot?"
+                    placeholder="What's your go-to campus food spot?"
                     className="mt-1 w-full resize-none rounded-xl border border-line bg-surface px-3 py-2.5 text-[13px] font-medium text-ink outline-none focus:border-[#6e2170]"
                   />
                 </div>
@@ -298,7 +298,7 @@ export function EditProfileSheet({
                   <p className="mt-1 text-[10.5px] text-muted">
                     {mode === "private"
                       ? "Only accepted friends see your shared picks."
-                      : "All verified VIT Vellore students see your shared picks."}
+                      : "All verified students on your campus see your shared picks."}
                   </p>
                 </div>
               </div>

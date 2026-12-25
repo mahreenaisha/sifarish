@@ -102,3 +102,12 @@ body {
 .ticket-card::after {
   right: -6px;
 }
+
+/* SSR-safe desktop phone frame sizing (avoids styled-jsx hydration FOUC) */
+@media (min-width: 768px) {
+  [data-phone-shell] {
+    height: min(740px, calc(100dvh - 24px));
+    width: min(372px, calc(min(740px, calc(100dvh - 24px)) * 0.485));
+    min-width: 320px;
+  }
+}

@@ -118,7 +118,7 @@ function SettingsContent() {
               <div className="flex-1">
                 <p className="text-xs font-bold text-ink">Public</p>
                 <p className="text-[11px] text-muted">
-                  All verified VIT Vellore students can see your shared picks
+                  All verified students on your campus can see your shared picks
                 </p>
               </div>
               {activePrivacy === "public" && (

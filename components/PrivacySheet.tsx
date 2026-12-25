@@ -45,9 +45,6 @@ export function PrivacySheet({
             <h2 className="mt-2.5 text-xl font-extrabold text-ink">
               Who can see your picks?
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted">
-              Only ratings you share are visible — never your bills or live location. Change anytime in Profile.
-            </p>
 
             <div className="mt-4 space-y-2.5">
               <button
@@ -102,7 +99,7 @@ export function PrivacySheet({
                 <div className="flex-1">
                   <span className="text-sm font-bold text-ink">Public</span>
                   <p className="mt-0.5 text-xs text-muted">
-                    Verified VIT Vellore students can see your shared picks.
+                    Verified students on your campus can see your shared picks.
                   </p>
                 </div>
               </button>

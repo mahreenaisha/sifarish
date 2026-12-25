@@ -122,7 +122,7 @@ export function RateSheet({
                   }`}
                 >
                   <Users className="h-3.5 w-3.5 text-swiggy" />
-                  {privacy === "public" ? "Visible to VIT" : "Friends only"}
+                  {privacy === "public" ? "Visible to campus" : "Friends only"}
                 </button>
                 <button
                   type="button"

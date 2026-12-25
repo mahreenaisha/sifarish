@@ -18,9 +18,6 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
     <div className="min-h-dvh w-full bg-white md:flex md:h-dvh md:min-h-0 md:items-center md:justify-center md:overflow-hidden md:bg-[#e9e6e2] md:px-4 md:py-3">
       <div
         className="relative flex min-h-dvh w-full flex-col bg-white md:min-h-0 md:overflow-hidden md:rounded-[34px] md:border-[6px] md:border-[#18181b] md:shadow-[0_20px_56px_rgba(2,6,12,0.22)]"
-        style={{
-          height: undefined,
-        }}
         data-phone-shell
       >
         <SifarishDemoPromptProvider>
@@ -42,17 +39,6 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
           </Suspense>
         )}
       </div>
-
-      {/* Viewport-fitted desktop phone sizing so the entire device fits with zero page scroll */}
-      <style jsx global>{`
-        @media (min-width: 768px) {
-          [data-phone-shell] {
-            height: min(740px, calc(100dvh - 24px));
-            width: min(372px, calc(min(740px, calc(100dvh - 24px)) * 0.485));
-            min-width: 320px;
-          }
-        }
-      `}</style>
     </div>
   );
 }

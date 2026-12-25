@@ -124,7 +124,7 @@ export default function StudentRewardsPage() {
             Student Rewards
           </h1>
           <p className="mt-0.5 text-[12px] font-medium text-white/90">
-            Vellore Institute of Technology (VIT)
+            For verified university students
           </p>
 
           <div className="mt-4 flex items-center justify-center gap-3 text-[52px] leading-none">
@@ -156,7 +156,7 @@ export default function StudentRewardsPage() {
                   </span>
                   <div>
                     <p className="text-[13px] font-extrabold text-ink">
-                      VIT Student ID verified
+                      University email verified
                     </p>
                     <p className="text-[11px] text-muted">
                       Sifarish campus circle unlocked
@@ -179,10 +179,10 @@ export default function StudentRewardsPage() {
                   </span>
                   <div>
                     <p className="text-[13.5px] font-extrabold text-ink">
-                      Verify your VIT college email
+                      Verify your university email
                     </p>
                     <p className="mt-0.5 text-[11.5px] text-muted">
-                      Unlock campus discounts and your Sifarish circle.
+                      Unlock campus perks &amp; your Sifarish circle.
                     </p>
                   </div>
                 </div>
@@ -192,7 +192,7 @@ export default function StudentRewardsPage() {
                   onClick={() => verifyStudentRewards()}
                   className="mt-3 w-full rounded-[12px] bg-swiggy-orange py-2.5 text-[13px] font-extrabold text-white shadow-sm hover:bg-swiggy-hover"
                 >
-                  Verify VIT Student ID
+                  Verify university email
                 </button>
               </div>
             )}
@@ -210,7 +210,7 @@ export default function StudentRewardsPage() {
                   Refer your friends
                 </h2>
                 <p className="text-[11px] leading-snug text-muted">
-                  Invite VIT classmates to join Student Rewards.
+                  Invite classmates to join Student Rewards.
                 </p>
               </div>
             </div>
